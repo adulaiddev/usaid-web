@@ -80,6 +80,31 @@
         touch-action: pan-y;
         --p: 0; /* progress logo naik 0..1, diisi JS dari posisi scroll */
         --bg: 0; /* progress background memburam saat teks tampil 0..1 */
+        /* Angkatan ekstra komposisi akhir khusus HP, lihat media
+           query di bawah. Di layar lebar nol: komposisi tidak berubah.
+           Dikalikan --p di logo dan kalimat, jadi cover (logo persis
+           di tengah) tidak ikut bergeser, dan jarak rapat logo-teks
+           tetap sama persis sepanjang transisi karena keduanya
+           terangkat dengan jumlah yang sama. */
+        --lift: 0px;
+      }
+      /* Di HP komposisi akhir (logo kecil + tiga baris teks) terasa
+         dominan ke bawah: panggung setinggi viewport terbesar (lvh),
+         sedangkan area yang benar-benar terlihat saat toolbar browser
+         tampil adalah viewport kecil (svh), jadi titik tengah blok
+         yang tadinya ~49% dari lvh jatuh di ~57% area terlihat.
+         Blok diangkat sampai titik tengahnya di 44% svh: sedikit di
+         atas tengah area terlihat, dominan ke atas sedikit, bukan
+         persis tengah kaku. Titik tengah blok sebelum diangkat
+         kira-kira 50lvh - 9px, jadi angkatannya selisihnya ke 44svh.
+         Cadangan vh untuk webview lama yang belum kenal lvh/svh. */
+      @media (max-width: 640px) {
+        .stage { --lift: max(0px, calc(6vh - 9px)); }
+      }
+      @supports (height: 100lvh) and (height: 100svh) {
+        @media (max-width: 640px) {
+          .stage { --lift: max(0px, calc(50lvh - 44svh - 9px)); }
+        }
       }
       .stage * { pointer-events: none; }
       .poster,
@@ -134,12 +159,15 @@
 
       /* Penggelapan lembut di tengah: menjaga logo dan kalimat tetap
          tegas saat tetes terang lewat di belakangnya. Menguat sedikit
-         mengikuti scroll karena kalimat butuh kontras lebih. */
+         mengikuti scroll karena kalimat butuh kontras lebih. Pusatnya
+         ikut terangkat bersama blok logo-teks di HP (--lift), supaya
+         penggelapan tetap berada di belakang blok yang kini lebih
+         tinggi, bukan tertinggal di tengah panggung. */
       .shade {
         position: absolute;
         inset: 0;
         background: radial-gradient(
-          ellipse 68% 48% at 50% 50%,
+          ellipse 68% 48% at 50% calc(50% - var(--p) * var(--lift)),
           rgba(5, 8, 10, 0.36) 0%,
           rgba(5, 8, 10, 0.15) 55%,
           rgba(5, 8, 10, 0) 78%
@@ -175,7 +203,10 @@
          layar (ukuran teks juga mengikuti lebar) ditambah koreksi
          tinggi layar, dibatasi -155px di layar lebar, minimal naik
          54px di layar sempit, dan -36svh di layar pendek supaya logo
-         tidak pernah keluar panggung. */
+         tidak pernah keluar panggung. Di HP ada angkatan ekstra
+         --lift (lihat .stage) supaya blok logo-teks berakhir sedikit
+         di atas tengah area terlihat; kalimat terangkat jumlah yang
+         sama, jadi jarak rapatnya tidak berubah. */
       .logo {
         position: absolute;
         top: 50%;
@@ -184,11 +215,11 @@
         aspect-ratio: 192 / 83;
         transform:
           translate(-50%, -50%)
-          translateY(calc(var(--p) * max(-155px, min(-54px, calc(-20.6vw + 3vh)), -36vh)))
+          translateY(calc(var(--p) * max(-155px, min(-54px, calc(-20.6vw + 3vh)), -36vh) - var(--p) * var(--lift)))
           scale(calc(1 - var(--p) * 0.62));
         transform:
           translate(-50%, -50%)
-          translateY(calc(var(--p) * max(-155px, min(-54px, calc(-20.6vw + 3svh)), -36svh)))
+          translateY(calc(var(--p) * max(-155px, min(-54px, calc(-20.6vw + 3svh)), -36svh) - var(--p) * var(--lift)))
           scale(calc(1 - var(--p) * 0.62));
         pointer-events: none;
         will-change: transform;
@@ -248,6 +279,9 @@
          jadi kalimat dijangkar dari tepi atasnya di posisi yang sama
          seperti sebelum huruf besar (53% dikurangi setengah tinggi
          blok lama), supaya jarak rapat logo-teks tidak berubah.
+         Di HP kalimat ikut terangkat --lift bersama logo mengikuti
+         --p, jadi bloknya berakhir sedikit di atas tengah area
+         terlihat dengan jarak logo-teks yang sama persis.
          Keadaan awal disembunyikan di CSS, JS yang menggerakkannya. */
       .sentence {
         position: absolute;
@@ -255,7 +289,7 @@
         left: 50%;
         width: min(92vw, 980px);
         margin: 0;
-        transform: translateX(-50%);
+        transform: translateX(-50%) translateY(calc(var(--p) * -1 * var(--lift)));
         text-align: center;
         font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
         font-size: clamp(21px, 6.15vw, 62px);
