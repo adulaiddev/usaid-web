@@ -72,14 +72,15 @@
         display: block;
         /* Saat logo tampil di cover, hujan hanya buram tipis (2.5px)
            dan tetesnya terlihat bergerak. Begitu teks mulai muncul,
-           background justru menjadi jauh lebih buram (hingga 18px)
-           mengikuti scroll, supaya kalimat jadi satu-satunya yang
-           jernih. Skala ikut membesar agar tepi blur kuat tidak bocor. */
+           background menjadi lebih buram tapi moderat saja, hingga
+           9px mengikuti scroll: tetes beku masih samar terbaca
+           bentuknya di belakang kalimat, tidak melebur jadi kabut.
+           Skala ikut membesar sedikit agar tepi blur tidak bocor. */
         filter:
-          blur(calc(2.5px + var(--bg) * 15.5px))
-          saturate(calc(0.92 - var(--bg) * 0.12))
-          brightness(calc(1 - var(--bg) * 0.08));
-        transform: scale(calc(1.04 + var(--bg) * 0.08));
+          blur(calc(2.5px + var(--bg) * 6.5px))
+          saturate(calc(0.92 - var(--bg) * 0.06))
+          brightness(calc(1 - var(--bg) * 0.05));
+        transform: scale(calc(1.04 + var(--bg) * 0.04));
         touch-action: pan-y;
         -webkit-user-drag: none;
       }
@@ -92,10 +93,11 @@
       .rain.playing { opacity: 1; }
 
       /* Selaput embun pucat kebiruan di atas video. Di cover ia tipis
-         seperti semula; saat teks muncul ia justru menebal mengikuti
-         --bg, memperkuat kesan kaca yang makin berembun di belakang
-         kalimat. Nilai dasar gradien digandakan dan opacity cover
-         diturunkan ke 0.5 supaya tampilan cover tidak berubah. */
+         seperti semula; saat teks muncul ia menebal sedikit saja
+         mengikuti --bg, cukup memberi kesan kaca berembun tanpa
+         menenggelamkan bentuk tetes di belakang kalimat. Nilai dasar
+         gradien digandakan dan opacity cover diturunkan ke 0.5
+         supaya tampilan cover tidak berubah. */
       .frost {
         position: absolute;
         inset: 0;
@@ -105,7 +107,7 @@
           rgba(205, 220, 226, 0.11) 45%,
           rgba(180, 198, 206, 0.14) 100%
         );
-        opacity: calc(0.5 + var(--bg) * 0.5);
+        opacity: calc(0.5 + var(--bg) * 0.22);
         pointer-events: none;
       }
 
@@ -125,17 +127,18 @@
         pointer-events: none;
       }
 
-      /* Langit di video terang; saat logo naik jadi header, tepi atas
-         digelapkan halus mengikuti scroll supaya logo putih tulang
-         tetap tegas. Di cover lapisan ini tidak terlihat sama sekali. */
+      /* Langit di video terang; saat logo naik mendekati teks, area
+         atas digelapkan halus mengikuti scroll supaya logo putih
+         tulang tetap tegas di posisi akhirnya yang lebih rendah.
+         Di cover lapisan ini tidak terlihat sama sekali. */
       .top-shade {
         position: absolute;
         inset: 0;
         background: linear-gradient(
           180deg,
-          rgba(5, 8, 10, 0.44) 0%,
-          rgba(5, 8, 10, 0.20) 14%,
-          rgba(5, 8, 10, 0) 30%
+          rgba(5, 8, 10, 0.38) 0%,
+          rgba(5, 8, 10, 0.16) 18%,
+          rgba(5, 8, 10, 0) 40%
         );
         opacity: var(--p);
         pointer-events: none;
@@ -144,7 +147,14 @@
       /* Logo ciri khas Usaid apa adanya: M balok tegas di dalam cincin
          oval, SATU warna solid putih tulang (#EDEBE6), tanpa efek kaca.
          Elemen yang sama dari cover: mengikuti scroll ia mengecil dan
-         naik ke posisi header di atas tengah, tidak pernah hilang. */
+         naik, lalu berhenti rapat di atas kalimat, hanya sekitar
+         0,5-0,7 tinggi baris dari baris teratas, supaya logo dan teks
+         terasa satu kesatuan yang enak dipandang, bukan logo kecil
+         yang terpisah jauh di tepi atas. Jarak naiknya mengikuti lebar
+         layar (ukuran teks juga mengikuti lebar) ditambah koreksi
+         tinggi layar, dibatasi -155px di layar lebar, minimal naik
+         54px di layar sempit, dan -36svh di layar pendek supaya logo
+         tidak pernah keluar panggung. */
       .logo {
         position: absolute;
         top: 50%;
@@ -153,11 +163,11 @@
         aspect-ratio: 192 / 83;
         transform:
           translate(-50%, -50%)
-          translateY(calc(var(--p) * -39vh))
+          translateY(calc(var(--p) * max(-155px, min(-54px, calc(-20.6vw + 3vh)), -36vh)))
           scale(calc(1 - var(--p) * 0.62));
         transform:
           translate(-50%, -50%)
-          translateY(calc(var(--p) * -39svh))
+          translateY(calc(var(--p) * max(-155px, min(-54px, calc(-20.6vw + 3svh)), -36svh)))
           scale(calc(1 - var(--p) * 0.62));
         pointer-events: none;
         will-change: transform;
@@ -206,26 +216,31 @@
         }
       }
 
-      /* Kalimat pembuka babak 1, tepat tiga baris tetap. Baris demi
-         baris menembus embun: dari buram dan transparan menjadi jernih
-         mengikuti scroll, satu baris sebagai satu kesatuan. Posisinya
-         sedikit di bawah tengah dan ukurannya dijaga supaya baris
-         terpanjang, "could become something", muat rapi satu baris di
-         HP tanpa menyentuh tepi. Keadaan awal disembunyikan di CSS,
-         JS yang menggerakkannya. */
+      /* Kalimat pembuka babak 1, tepat tiga baris tetap, huruf besar
+         semua. Baris demi baris menembus embun: dari buram dan
+         transparan menjadi jernih mengikuti scroll, satu baris sebagai
+         satu kesatuan. Posisinya sedikit di bawah tengah. Huruf besar
+         lebih lebar, jadi ukurannya diturunkan dan spasi hurufnya
+         dirapatkan sedikit supaya baris terpanjang,
+         "COULD BECOME SOMETHING", tetap muat rapi satu baris di HP
+         390px dengan margin tepi. Blok teksnya kini lebih pendek,
+         jadi kalimat dijangkar dari tepi atasnya di posisi yang sama
+         seperti sebelum huruf besar (53% dikurangi setengah tinggi
+         blok lama), supaya jarak rapat logo-teks tidak berubah.
+         Keadaan awal disembunyikan di CSS, JS yang menggerakkannya. */
       .sentence {
         position: absolute;
-        top: 53%;
+        top: calc(53% - clamp(46px, 13.45vw, 120px));
         left: 50%;
         width: min(92vw, 980px);
         margin: 0;
-        transform: translate(-50%, -50%);
+        transform: translateX(-50%);
         text-align: center;
         font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-        font-size: clamp(26px, 7.6vw, 68px);
+        font-size: clamp(21px, 6.15vw, 62px);
         font-weight: 560;
         line-height: 1.18;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.01em;
         color: #EDEBE6;
         text-shadow: 0 2px 26px rgba(3, 6, 8, 0.45);
         pointer-events: none;
@@ -283,10 +298,10 @@
         </div>
       </div>
 
-      <h1 class="sentence" aria-label="What if an idea could become something extraordinary?">
-        <span class="line" aria-hidden="true">What if an idea</span>
-        <span class="line" aria-hidden="true">could become something</span>
-        <span class="line" aria-hidden="true">extraordinary?</span>
+      <h1 class="sentence" aria-label="What if an idea could become something amazing?">
+        <span class="line" aria-hidden="true">WHAT IF AN IDEA</span>
+        <span class="line" aria-hidden="true">COULD BECOME SOMETHING</span>
+        <span class="line" aria-hidden="true">AMAZING?</span>
       </h1>
     </main>
 
@@ -453,7 +468,7 @@
 
           /* Kecepatan hujan mengikuti scroll dengan kurva halus:
              penuh di cover, mulai melambat di 0.22, dan mencapai nol
-             di 0.38, sesaat sesudah teks mulai tampil di 0.34, jadi
+             di 0.38, sesaat sesudah teks mulai tampil di 0.36, jadi
              hujan melambat lembut lalu membeku, bukan berhenti
              mendadak. Scroll balik menaikkan targetnya lagi dan
              video hidup bertahap dari sangat pelan. */
@@ -470,25 +485,26 @@
           lastP = p;
 
           /* Logo berangkat lebih dulu: naik-mengecil mengikuti kurva
-             halus sepanjang 0..0.62, jadi logo sudah jelas di atas
+             halus sepanjang 0..0.54, jadi logo sudah jelas di atas
              sebelum teks mulai muncul dan tidak pernah bertemu
-             menempel dengan baris teks teratas. */
-          var logoP = smoother(clamp01(p / 0.62));
+             menempel dengan baris teks teratas, meski posisi akhirnya
+             sekarang rapat di atas teks. */
+          var logoP = smoother(clamp01(p / 0.54));
           stage.style.setProperty('--p', logoP.toFixed(4));
 
           /* Background justru makin buram saat teks muncul: mulai
-             menebal di 0.26 dan mencapai buram penuh di 0.80,
+             menebal di 0.26 dan mencapai buram moderatnya di 0.80,
              mengikuti scroll dengan easing lembut, berlawanan arah
              dengan keadaan cover yang hanya buram tipis. */
           var bgP = smoother(clamp01((p - 0.26) / 0.54));
           stage.style.setProperty('--bg', bgP.toFixed(4));
 
-          /* Baris demi baris menembus embun, tapi baru mulai di 0.34,
+          /* Baris demi baris menembus embun, tapi baru mulai di 0.36,
              saat logo sudah melewati area teks dengan jarak aman yang
-             terlihat. Tiap baris mulai 0.16 sesudah baris sebelumnya
+             terlihat. Tiap baris mulai 0.15 sesudah baris sebelumnya
              dan jernih sebagai satu kesatuan dalam rentang 0.24. */
           for (var i = 0; i < lines.length; i++) {
-            var t = smoother(clamp01((p - (0.34 + i * 0.16)) / 0.24));
+            var t = smoother(clamp01((p - (0.36 + i * 0.15)) / 0.24));
             var line = lines[i];
             line.style.opacity = t.toFixed(3);
             line.style.filter = t >= 1 ? 'none' : 'blur(' + ((1 - t) * 14).toFixed(2) + 'px)';
