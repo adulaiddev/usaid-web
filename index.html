@@ -6,27 +6,41 @@
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>Layar Awal Hujan</title>
+    <!-- Pasangan font pilihan pemilik: Schibsted Grotesk untuk kalimat besar,
+         Instrument Serif italic hanya untuk satu kata aksen. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Schibsted+Grotesk:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
     <style>
       * { box-sizing: border-box; }
-      html, body {
-        margin: 0;
-        height: 100%;
-        overflow: hidden;
+      html {
         background: #101214;
+        scrollbar-width: none;
+        overscroll-behavior-y: none;
       }
+      html::-webkit-scrollbar { display: none; }
       body {
-        position: fixed;
-        inset: 0;
-        touch-action: none;
+        margin: 0;
+        background: #101214;
         -webkit-user-select: none;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
       }
+      /* Ruang scroll babak 1: sekitar dua layar perjalanan, sisanya
+         menahan keadaan akhir sebentar sebelum mentok. svh dipakai
+         supaya tinggi tidak berubah saat toolbar browser HP bergerak. */
+      .scroll-space { height: 280svh; }
+
+      /* Panggung hujan tetap diam di belakang; yang bergerak hanya
+         logo dan kalimat mengikuti scroll. Video tidak pernah berhenti. */
       .stage {
-        position: absolute;
+        position: fixed;
         inset: 0;
-        height: 100dvh;
         overflow: hidden;
+        --p: 0; /* progress transisi 0..1, diisi JS dari posisi scroll */
       }
       .poster,
       .rain {
@@ -37,25 +51,11 @@
         object-fit: cover;
         object-position: center;
         display: block;
-        /* Lapisan buram tipis: blur ringan saja supaya tetes air dan
-           gerakannya tetap jelas terbaca, tidak jadi kabur berat.
-           Skala sedikit di atas 1 agar tepi blur tidak bocor jadi
-           garis terang di pinggir layar. */
-        filter: blur(2.5px) saturate(0.92);
+        /* Lapisan buram tipis di awal; menipis mengikuti scroll supaya
+           kalimat terbaca, tapi tetes hujan tetap terlihat bergerak.
+           Skala sedikit di atas 1 agar tepi blur tidak bocor. */
+        filter: blur(calc(2.5px - var(--p) * 1.1px)) saturate(calc(0.92 + var(--p) * 0.06));
         transform: scale(1.04);
-      }
-      /* Selaput kaca doff sangat tipis di atas video: embun pucat
-         kebiruan, lebih terasa di atas tempat cahaya datang. */
-      .frost {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(
-          180deg,
-          rgba(205, 220, 226, 0.10) 0%,
-          rgba(205, 220, 226, 0.05) 45%,
-          rgba(180, 198, 206, 0.07) 100%
-        );
-        pointer-events: none;
       }
       /* Video fades in over its own poster frame the moment it truly plays,
          so the poster is only a brief stand-in, never the final state. */
@@ -65,37 +65,75 @@
       }
       .rain.playing { opacity: 1; }
 
-      /* Penggelapan sangat tipis di belakang logo supaya bentuknya tetap
-         tegas terbaca saat tetes terang lewat di belakangnya. */
+      /* Selaput embun pucat kebiruan di atas video; ikut menipis saat
+         kalimat muncul, seperti kaca yang perlahan jernih. */
+      .frost {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(205, 220, 226, 0.10) 0%,
+          rgba(205, 220, 226, 0.05) 45%,
+          rgba(180, 198, 206, 0.07) 100%
+        );
+        opacity: calc(1 - var(--p) * 0.55);
+        pointer-events: none;
+      }
+
+      /* Penggelapan lembut di tengah: menjaga logo dan kalimat tetap
+         tegas saat tetes terang lewat di belakangnya. Menguat sedikit
+         mengikuti scroll karena kalimat butuh kontras lebih. */
       .shade {
         position: absolute;
         inset: 0;
         background: radial-gradient(
-          ellipse 62% 44% at 50% 50%,
-          rgba(5, 8, 10, 0.34) 0%,
-          rgba(5, 8, 10, 0.14) 55%,
+          ellipse 68% 48% at 50% 50%,
+          rgba(5, 8, 10, 0.36) 0%,
+          rgba(5, 8, 10, 0.15) 55%,
           rgba(5, 8, 10, 0) 78%
         );
+        opacity: calc(0.72 + var(--p) * 0.28);
+        pointer-events: none;
+      }
+
+      /* Langit di video terang; saat logo naik jadi header, tepi atas
+         digelapkan halus mengikuti scroll supaya logo putih tulang
+         tetap tegas. Di cover lapisan ini tidak terlihat sama sekali. */
+      .top-shade {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(5, 8, 10, 0.44) 0%,
+          rgba(5, 8, 10, 0.20) 14%,
+          rgba(5, 8, 10, 0) 30%
+        );
+        opacity: var(--p);
         pointer-events: none;
       }
 
       /* Logo ciri khas Usaid apa adanya: M balok tegas di dalam cincin
-         oval, SATU warna solid putih tulang (#EDEBE6) — bukan putih murni
-         yang menyala, dan bukan hitam yang akan tenggelam di background
-         tengah yang gelap kebiruan. Tanpa efek kaca, tanpa garis tepi.
-         Satu-satunya tambahan: bayangan lembut di bawahnya supaya logo
-         terasa melayang di atas kaca hujan, bukan menempel rata. */
+         oval, SATU warna solid putih tulang (#EDEBE6), tanpa efek kaca.
+         Elemen yang sama dari cover: mengikuti scroll ia mengecil dan
+         naik ke posisi header di atas tengah, tidak pernah hilang. */
       .logo {
         position: absolute;
         top: 50%;
         left: 50%;
         width: clamp(216px, 54vw, 360px);
         aspect-ratio: 192 / 83;
-        transform: translate(-50%, -50%);
+        transform:
+          translate(-50%, -50%)
+          translateY(calc(var(--p) * -39svh))
+          scale(calc(1 - var(--p) * 0.62));
         pointer-events: none;
-        /* Masuk sekali dengan fade, lalu melayang sangat pelan
-           naik-turun beberapa piksel. Float ditaruh sesudah arrive
-           supaya ia mengambil alih transform begitu mulai jalan. */
+        will-change: transform;
+      }
+      /* Animasi masuk dan melayang pelan hidup di lapisan dalam, supaya
+         tidak bertabrakan dengan transform scroll di lapisan luar. */
+      .logo-inner {
+        width: 100%;
+        height: 100%;
         animation:
           arrive 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both,
           float 6.5s ease-in-out 2.2s infinite;
@@ -104,32 +142,23 @@
         display: block;
         width: 100%;
         height: 100%;
-        /* Bayangan mengikuti bentuk M-oval-nya (drop-shadow, bukan
-           kotak): satu lapis dekat yang memberi pisah dari kaca,
-           satu lapis jauh yang menyebar halus ke bawah. Gelap
-           kebiruan mengikuti background, tidak hitam pekat supaya
-           tidak terlihat kotor. */
+        /* Bayangan mengikuti bentuk M-oval-nya: satu lapis dekat yang
+           memberi pisah dari kaca, satu lapis jauh yang menyebar halus.
+           Gelap kebiruan mengikuti background, tidak hitam pekat. */
         filter:
           drop-shadow(0 8px 12px rgba(3, 6, 8, 0.50))
           drop-shadow(0 20px 30px rgba(3, 6, 8, 0.38));
         animation: shadow-breathe 6.5s ease-in-out 2.2s infinite;
       }
       @keyframes arrive {
-        from {
-          opacity: 0;
-          transform: translate(-50%, -50%) scale(0.962);
-        }
-        to {
-          opacity: 1;
-          transform: translate(-50%, -50%) scale(1);
-        }
+        from { opacity: 0; transform: scale(0.962); }
+        to { opacity: 1; transform: scale(1); }
       }
       @keyframes float {
-        0%, 100% { transform: translate(-50%, -50%); }
-        50% { transform: translate(-50%, calc(-50% - 6px)); }
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
       }
-      /* Saat logo naik, bayangannya menjauh: bergeser lebih ke bawah,
-         menyebar lebih luas, dan sedikit memudar — seperti benda
+      /* Saat logo naik, bayangannya menjauh dan memudar, seperti benda
          yang benar-benar terangkat dari permukaan kaca. */
       @keyframes shadow-breathe {
         0%, 100% {
@@ -144,55 +173,104 @@
         }
       }
 
-      /* Petunjuk kecil yang HANYA muncul kalau pratinjau/webview memblokir
-         autoplay, supaya jelas hujannya bisa dijalankan dengan satu ketukan.
-         Begitu video jalan, petunjuk ini hilang dan layar kembali bersih. */
-      .hint {
+      /* Kalimat pembuka babak 1. Kata demi kata menembus embun:
+         dari buram dan transparan menjadi jernih mengikuti scroll.
+         Keadaan awal disembunyikan di CSS, JS yang menggerakkannya. */
+      .sentence {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: min(88vw, 980px);
+        margin: 0;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: clamp(36px, 10vw, 84px);
+        font-weight: 560;
+        line-height: 1.14;
+        letter-spacing: -0.02em;
+        color: #EDEBE6;
+        text-shadow: 0 2px 26px rgba(3, 6, 8, 0.45);
+        pointer-events: none;
+      }
+      .sentence .w {
+        display: inline-block;
+        opacity: 0;
+        filter: blur(14px);
+        transform: translateY(20px);
+        will-change: opacity, filter, transform;
+      }
+      /* Satu kata aksen: italic serif, sedikit lebih besar supaya
+         terasa sebagai penekanan, bukan font kedua yang berisik. */
+      .sentence .accent {
+        font-family: "Instrument Serif", Georgia, serif;
+        font-style: italic;
+        font-weight: 400;
+        font-size: 1.1em;
+        letter-spacing: -0.01em;
+      }
+
+      /* Petunjuk scroll kecil: terlihat di cover dan di akhir babak,
+         memudar selama transisi berjalan. Tanpa tombol, tanpa pil. */
+      .cue {
         position: absolute;
         left: 50%;
-        bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        transform: translate(-50%, 6px);
-        margin: 0;
-        padding: 8px 16px;
-        border: 1px solid rgba(246, 248, 249, 0.28);
-        border-radius: 999px;
-        background: rgba(8, 12, 14, 0.42);
-        color: rgba(246, 248, 249, 0.92);
-        font: 500 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
-        letter-spacing: 0.02em;
-        white-space: nowrap;
+        bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
         opacity: 0;
         pointer-events: none;
-        transition: opacity 0.6s ease, transform 0.6s ease;
       }
-      .hint.show {
-        opacity: 1;
-        transform: translate(-50%, 0);
+      .cue span {
+        font: 500 11px/1 "Schibsted Grotesk", system-ui, sans-serif;
+        letter-spacing: 0.34em;
+        text-indent: 0.34em;
+        text-transform: uppercase;
+        color: rgba(237, 235, 230, 0.66);
       }
-      /* Selama autoplay terblokir, logo bernapas pelan sebagai undangan
-         untuk mengetuk; berhenti begitu hujan jalan. */
-      .logo.waiting {
-        animation: breathe 2.6s ease-in-out infinite;
+      .cue i {
+        position: relative;
+        width: 1px;
+        height: 42px;
+        overflow: hidden;
+        background: rgba(237, 235, 230, 0.18);
       }
-      @keyframes breathe {
-        0%, 100% { transform: translate(-50%, -50%) scale(1); }
-        50% { transform: translate(-50%, -50%) scale(1.022); }
+      .cue i::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: -16px;
+        width: 1px;
+        height: 16px;
+        background: rgba(237, 235, 230, 0.85);
+        animation: cue-drip 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      @keyframes cue-drip {
+        0% { transform: translateY(0); opacity: 0; }
+        25% { opacity: 1; }
+        100% { transform: translateY(58px); opacity: 0; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        /* Logo diam (bayangan melayangnya tetap ada, hanya tidak
-           bernapas) dan petunjuk diam, tapi video hujan tetap jalan:
+        /* Logo dan petunjuk diam, tapi video hujan tetap jalan dan
+           transisi scroll tetap mengikuti tangan pengunjung sendiri:
            pemiliknya secara eksplisit minta MP4-nya terus bergerak. */
-        .logo, .logo.waiting, .logo svg { animation: none; }
-        .rain, .hint { transition: none; }
+        .logo-inner, .logo svg, .cue i::after { animation: none; }
+        .rain { transition: none; }
       }
     </style>
   </head>
   <body>
+    <div class="scroll-space" aria-hidden="true"></div>
+
     <main class="stage" aria-label="Logo di tengah hujan di kaca">
       
       <video
         class="rain"
+        src="hujan.mp4"
         autoplay
         muted
         loop
@@ -206,66 +284,86 @@
       ></video>
       <div class="frost" aria-hidden="true"></div>
       <div class="shade" aria-hidden="true"></div>
+      <div class="top-shade" aria-hidden="true"></div>
 
       <!-- Logo Usaid: M balok di dalam oval horizontal, proporsi sama
            dengan aslinya, satu warna solid putih tulang. -->
       <div class="logo" role="img" aria-label="Logo Usaid">
-        <svg viewBox="0 0 192 83" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <ellipse cx="96" cy="41.5" rx="92" ry="37.5" fill="none" stroke="#EDEBE6" stroke-width="7" />
-          <polygon points="41,18 96,47 151,18 151,65 41,65" fill="#EDEBE6" />
-        </svg>
+        <div class="logo-inner">
+          <svg viewBox="0 0 192 83" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <ellipse cx="96" cy="41.5" rx="92" ry="37.5" fill="none" stroke="#EDEBE6" stroke-width="7" />
+            <polygon points="41,18 96,47 151,18 151,65 41,65" fill="#EDEBE6" />
+          </svg>
+        </div>
       </div>
 
+      <h1 class="sentence" aria-label="What if an idea could become something extraordinary?">
+        <span class="w" aria-hidden="true">What</span>
+        <span class="w" aria-hidden="true">if</span>
+        <span class="w" aria-hidden="true">an</span>
+        <span class="w" aria-hidden="true">idea</span>
+        <span class="w" aria-hidden="true">could</span>
+        <span class="w" aria-hidden="true">become</span>
+        <span class="w" aria-hidden="true">something</span>
+        <span class="w accent" aria-hidden="true">extraordinary?</span>
+      </h1>
+
+      <div class="cue" id="cue" aria-hidden="true">
+        <span>scroll</span>
+        <i></i>
+      </div>
     </main>
 
     <script>
       (function () {
+        var stage = document.querySelector('.stage');
         var video = document.querySelector('.rain');
-        var logo = document.querySelector('.logo');
+        var cue = document.getElementById('cue');
+        var words = Array.prototype.slice.call(document.querySelectorAll('.sentence .w'));
         var started = false;
 
-        /* Senyap total SEBELUM video dimuat: ini syarat browser agar
-           autoplay diizinkan tanpa ketukan. Volume juga nol. */
+        /* Senyap total adalah syarat autoplay jalan sendiri tanpa
+           ketukan; dikunci sebelum video diminta memutar. */
         video.muted = true;
         video.defaultMuted = true;
-        video.volume = 0;
         video.setAttribute('muted', '');
-        video.setAttribute('playsinline', '');
-        video.src = 'hujan.mp4';
-
-        function showVideo() {
-          video.classList.add('playing');
-        }
-
-        function onPlaying() {
-          started = true;
-          showVideo();
-          logo.classList.remove('waiting');
-        }
 
         function tryPlay() {
           if (!video.paused && !video.ended) return;
           video.muted = true;
-          video.volume = 0;
           var p;
           try {
             p = video.play();
           } catch (e) {
             return;
           }
-          if (p && p.catch) {
-            p.catch(function () { /* ditahan browser; penjaga mencoba lagi */ });
-          }
+          if (p && p.catch) p.catch(function () {});
         }
 
-        video.addEventListener('playing', onPlaying);
-        video.addEventListener('loadeddata', function () { showVideo(); tryPlay(); });
+        video.addEventListener('playing', function () {
+          started = true;
+          video.classList.add('playing');
+        });
+        /* Frame pertama siap: tampilkan videonya menggantikan poster,
+           jangan menunggu event playing yang kadang terlambat di webview. */
+        video.addEventListener('loadeddata', function () {
+          video.classList.add('playing');
+        });
         video.addEventListener('canplay', tryPlay);
-        video.addEventListener('canplaythrough', tryPlay);
         video.addEventListener('loadedmetadata', tryPlay);
 
+        /* Kalau webview menjeda video di tengah jalan (bukan karena tab
+           disembunyikan), hidupkan lagi diam-diam. */
         video.addEventListener('pause', function () {
           if (!document.hidden) setTimeout(tryPlay, 350);
+        });
+
+        /* Ketukan di mana pun ikut mencoba memutar, tanpa petunjuk apa
+           pun di layar; scroll jempol pun terhitung interaksi. */
+        ['pointerdown', 'touchstart'].forEach(function (type) {
+          document.addEventListener(type, function () {
+            if (video.paused) tryPlay();
+          }, { passive: true });
         });
 
         document.addEventListener('visibilitychange', function () {
@@ -278,11 +376,10 @@
         window.addEventListener('pageshow', tryPlay);
         window.addEventListener('focus', tryPlay);
 
-        video.load();
         tryPlay();
 
-        /* Penjaga: selama halaman terlihat dan hujan belum jalan, coba
-           lagi berkala sampai jalan sendiri. Tanpa pil, tanpa ketukan. */
+        /* Penjaga senyap: selama halaman terlihat dan hujan belum jalan,
+           coba lagi berkala. Berhenti sendiri begitu video bergerak. */
         var guard = setInterval(function () {
           if (started && !video.paused) {
             clearInterval(guard);
@@ -290,6 +387,61 @@
           }
           if (!document.hidden && video.paused) tryPlay();
         }, 1000);
+
+        /* --- Transisi babak 1, digerakkan posisi scroll --- */
+
+        function clamp01(v) {
+          return v < 0 ? 0 : v > 1 ? 1 : v;
+        }
+        function smoother(t) {
+          return t * t * t * (t * (t * 6 - 15) + 10);
+        }
+
+        var lastP = -1;
+        var ticking = false;
+
+        function render() {
+          ticking = false;
+          var max = document.documentElement.scrollHeight - window.innerHeight;
+          /* Transisi selesai di 88% perjalanan scroll; sisanya menahan
+             keadaan akhir supaya akhir babak terasa menetap. */
+          var p = max > 0 ? clamp01(window.scrollY / (max * 0.88)) : 0;
+          if (Math.abs(p - lastP) < 0.0005) return;
+          lastP = p;
+
+          /* Logo naik-mengecil dan embun menipis mengikuti kurva halus
+             sepanjang 0..0.85, selesai sebelum kata terakhir jernih. */
+          var logoP = smoother(clamp01(p / 0.85));
+          stage.style.setProperty('--p', logoP.toFixed(4));
+
+          /* Kata demi kata menembus embun: tiap kata mulai bergeser
+             0.075 sesudah kata sebelumnya, jernih dalam rentang 0.22. */
+          for (var i = 0; i < words.length; i++) {
+            var t = smoother(clamp01((p - (0.16 + i * 0.075)) / 0.22));
+            var w = words[i];
+            w.style.opacity = t.toFixed(3);
+            w.style.filter = t >= 1 ? 'none' : 'blur(' + ((1 - t) * 14).toFixed(2) + 'px)';
+            w.style.transform = t >= 1 ? 'none' : 'translateY(' + ((1 - t) * 20).toFixed(1) + 'px)';
+          }
+
+          /* Petunjuk scroll: hadir di cover, hilang selama transisi,
+             kembali halus di akhir babak. */
+          var cueIn = clamp01(1 - p / 0.05);
+          var cueOut = clamp01((p - 0.93) / 0.07);
+          cue.style.opacity = Math.max(cueIn, cueOut).toFixed(3);
+        }
+
+        function requestRender() {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(render);
+          }
+        }
+
+        window.addEventListener('scroll', requestRender, { passive: true });
+        window.addEventListener('resize', requestRender);
+        window.addEventListener('orientationchange', requestRender);
+        render();
       })();
     </script>
   </body>
