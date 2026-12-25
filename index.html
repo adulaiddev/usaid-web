@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#2e353b" />
     <link rel="icon" href="data:," />
     <title>Layar Awal Hujan</title>
     <!-- Satu font saja untuk seluruh kalimat, termasuk kata terakhir:
@@ -17,9 +18,12 @@
     <style>
       * { box-sizing: border-box; }
       html {
-        background: #101214;
+        /* Jaring pengaman senada hujan di kaca, bukan hitam pekat:
+           kalau sesaat ada celah viewport yang belum tertutup
+           panggung, yang terlihat warna ini, menyatu dengan video. */
+        background: #2e353b;
         scrollbar-width: none;
-        overscroll-behavior-y: none;
+        overscroll-behavior: none;
         /* Dokumen ini yang scroll, bukan wadah di dalamnya. Sentuhan
            vertikal selalu diteruskan jadi scroll halaman. */
         overflow-y: auto;
@@ -28,7 +32,8 @@
       html::-webkit-scrollbar { display: none; }
       body {
         margin: 0;
-        background: #101214;
+        background: #2e353b;
+        overscroll-behavior: none;
         -webkit-user-select: none;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
@@ -53,7 +58,23 @@
          video yang menutupi layar penuh. */
       .stage {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        /* Tinggi viewport TERBESAR (lvh: saat toolbar browser HP
+           tersembunyi), bukan inset:0 yang mengikuti viewport
+           sesaat. Saat scroll, toolbar menyusut dan viewport
+           membesar, tapi ukuran elemen fixed di sebagian browser
+           HP baru menyesuaikan setelah jari lepas; selisihnya
+           terekspos sebagai pita gelap di bawah. Dengan lvh
+           panggung sejak awal sudah menutupi area terbesar yang
+           mungkin terlihat, jadi tidak pernah ada celah, dan
+           komposisi logo-teks tidak melompat saat toolbar bergerak.
+           100vh di depannya cadangan webview lama (di HP nilainya
+           sama dengan lvh). */
+        height: 100vh;
+        height: 100lvh;
+        background: #2e353b;
         overflow: hidden;
         pointer-events: none;
         touch-action: pan-y;
@@ -461,7 +482,12 @@
 
         function render() {
           ticking = false;
-          var max = document.documentElement.scrollHeight - window.innerHeight;
+          /* Penyebut memakai tinggi panggung (lvh, tetap), bukan
+             innerHeight yang berubah saat toolbar browser HP
+             menyusut/muncul di tengah scroll, supaya progress
+             transisi tidak melompat mengikuti toolbar. */
+          var viewH = stage.clientHeight || window.innerHeight;
+          var max = document.documentElement.scrollHeight - viewH;
           /* Transisi selesai di 88% perjalanan scroll; sisanya menahan
              keadaan akhir supaya akhir babak terasa menetap. */
           var p = max > 0 ? clamp01(window.scrollY / (max * 0.88)) : 0;
@@ -529,6 +555,9 @@
         window.addEventListener('wheel', requestRender, { passive: true });
         window.addEventListener('resize', requestRender);
         window.addEventListener('orientationchange', requestRender);
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', requestRender);
+        }
         render();
       })();
     </script>
