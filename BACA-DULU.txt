@@ -1,0 +1,27 @@
+CARA PASANG LAYAR AWAL HUJAN DI CLOUDFLARE PAGES
+==================================================
+
+Isi paket ini cuma satu file: index.html
+Video hujan dan logo sudah menyatu di dalamnya, jadi tidak ada file lain yang perlu diurus.
+
+LANGKAHNYA
+1. Buka dash.cloudflare.com, daftar akun gratis pakai email kamu.
+   Verifikasi emailnya, lalu masuk.
+2. Di menu kiri pilih: Workers & Pages.
+3. Klik tombol: Create application.
+4. Pilih tab: Pages, lalu klik: Upload assets.
+5. Beri nama proyek, misalnya: usaid
+   Nama ini jadi alamat websitemu: usaid.pages.dev
+6. Seret file index.html ini ke kotak unggah, atau klik untuk memilihnya.
+7. Klik: Deploy site. Tunggu sebentar.
+8. Selesai. Buka alamat yang muncul, misalnya usaid.pages.dev
+   Hujannya langsung jalan, logo melayang di tengah.
+
+KALAU MAU GANTI ISI NANTI
+Ulangi langkah 2 sampai 7 di proyek yang sama, unggah index.html versi baru.
+Alamatnya tetap sama.
+
+CATATAN
+- Gratis, tidak perlu kartu kredit untuk Pages.
+- Kalau nama usaid sudah dipakai orang, coba usaid-web atau nama lain.
+- Jangan ganti nama file index.html, Cloudflare mengenalinya sebagai halaman utama.
