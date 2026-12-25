@@ -6,12 +6,12 @@
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>Layar Awal Hujan</title>
-    <!-- Pasangan font pilihan pemilik: Schibsted Grotesk untuk kalimat besar,
-         Instrument Serif italic hanya untuk satu kata aksen. -->
+    <!-- Satu font saja untuk seluruh kalimat, termasuk kata terakhir:
+         Schibsted Grotesk, pilihan pemilik. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Schibsted+Grotesk:wght@500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -20,6 +20,10 @@
         background: #101214;
         scrollbar-width: none;
         overscroll-behavior-y: none;
+        /* Dokumen ini yang scroll, bukan wadah di dalamnya. Sentuhan
+           vertikal selalu diteruskan jadi scroll halaman. */
+        overflow-y: auto;
+        touch-action: pan-y;
       }
       html::-webkit-scrollbar { display: none; }
       body {
@@ -28,20 +32,35 @@
         -webkit-user-select: none;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
+        touch-action: pan-y;
       }
       /* Ruang scroll babak 1: sekitar dua layar perjalanan, sisanya
          menahan keadaan akhir sebentar sebelum mentok. svh dipakai
-         supaya tinggi tidak berubah saat toolbar browser HP bergerak. */
-      .scroll-space { height: 280svh; }
+         supaya tinggi tidak berubah saat toolbar browser HP bergerak;
+         vh di depannya jadi cadangan untuk webview lama yang belum
+         kenal svh, supaya ruang scrollnya tidak hilang sama sekali. */
+      .scroll-space {
+        height: 280vh;
+        height: 280svh;
+        touch-action: pan-y;
+      }
 
-      /* Panggung hujan tetap diam di belakang; yang bergerak hanya
-         logo dan kalimat mengikuti scroll. Video tidak pernah berhenti. */
+      /* Panggung hujan tetap diam di belakang; logo dan kalimat
+         bergerak mengikuti scroll. Di cover video hujannya bergerak,
+         lalu membeku begitu teks mulai tampil. Panggung dan seluruh
+         isinya tembus sentuhan: jempol yang menggeser layar harus
+         sampai ke dokumen di belakangnya, bukan tertahan lapisan
+         video yang menutupi layar penuh. */
       .stage {
         position: fixed;
         inset: 0;
         overflow: hidden;
-        --p: 0; /* progress transisi 0..1, diisi JS dari posisi scroll */
+        pointer-events: none;
+        touch-action: pan-y;
+        --p: 0; /* progress logo naik 0..1, diisi JS dari posisi scroll */
+        --bg: 0; /* progress background memburam saat teks tampil 0..1 */
       }
+      .stage * { pointer-events: none; }
       .poster,
       .rain {
         position: absolute;
@@ -51,11 +70,18 @@
         object-fit: cover;
         object-position: center;
         display: block;
-        /* Lapisan buram tipis di awal; menipis mengikuti scroll supaya
-           kalimat terbaca, tapi tetes hujan tetap terlihat bergerak.
-           Skala sedikit di atas 1 agar tepi blur tidak bocor. */
-        filter: blur(calc(2.5px - var(--p) * 1.1px)) saturate(calc(0.92 + var(--p) * 0.06));
-        transform: scale(1.04);
+        /* Saat logo tampil di cover, hujan hanya buram tipis (2.5px)
+           dan tetesnya terlihat bergerak. Begitu teks mulai muncul,
+           background justru menjadi jauh lebih buram (hingga 18px)
+           mengikuti scroll, supaya kalimat jadi satu-satunya yang
+           jernih. Skala ikut membesar agar tepi blur kuat tidak bocor. */
+        filter:
+          blur(calc(2.5px + var(--bg) * 15.5px))
+          saturate(calc(0.92 - var(--bg) * 0.12))
+          brightness(calc(1 - var(--bg) * 0.08));
+        transform: scale(calc(1.04 + var(--bg) * 0.08));
+        touch-action: pan-y;
+        -webkit-user-drag: none;
       }
       /* Video fades in over its own poster frame the moment it truly plays,
          so the poster is only a brief stand-in, never the final state. */
@@ -65,18 +91,21 @@
       }
       .rain.playing { opacity: 1; }
 
-      /* Selaput embun pucat kebiruan di atas video; ikut menipis saat
-         kalimat muncul, seperti kaca yang perlahan jernih. */
+      /* Selaput embun pucat kebiruan di atas video. Di cover ia tipis
+         seperti semula; saat teks muncul ia justru menebal mengikuti
+         --bg, memperkuat kesan kaca yang makin berembun di belakang
+         kalimat. Nilai dasar gradien digandakan dan opacity cover
+         diturunkan ke 0.5 supaya tampilan cover tidak berubah. */
       .frost {
         position: absolute;
         inset: 0;
         background: linear-gradient(
           180deg,
-          rgba(205, 220, 226, 0.10) 0%,
-          rgba(205, 220, 226, 0.05) 45%,
-          rgba(180, 198, 206, 0.07) 100%
+          rgba(205, 220, 226, 0.20) 0%,
+          rgba(205, 220, 226, 0.11) 45%,
+          rgba(180, 198, 206, 0.14) 100%
         );
-        opacity: calc(1 - var(--p) * 0.55);
+        opacity: calc(0.5 + var(--bg) * 0.5);
         pointer-events: none;
       }
 
@@ -122,6 +151,10 @@
         left: 50%;
         width: clamp(216px, 54vw, 360px);
         aspect-ratio: 192 / 83;
+        transform:
+          translate(-50%, -50%)
+          translateY(calc(var(--p) * -39vh))
+          scale(calc(1 - var(--p) * 0.62));
         transform:
           translate(-50%, -50%)
           translateY(calc(var(--p) * -39svh))
@@ -173,92 +206,45 @@
         }
       }
 
-      /* Kalimat pembuka babak 1. Kata demi kata menembus embun:
-         dari buram dan transparan menjadi jernih mengikuti scroll.
-         Keadaan awal disembunyikan di CSS, JS yang menggerakkannya. */
+      /* Kalimat pembuka babak 1, tepat tiga baris tetap. Baris demi
+         baris menembus embun: dari buram dan transparan menjadi jernih
+         mengikuti scroll, satu baris sebagai satu kesatuan. Posisinya
+         sedikit di bawah tengah dan ukurannya dijaga supaya baris
+         terpanjang, "could become something", muat rapi satu baris di
+         HP tanpa menyentuh tepi. Keadaan awal disembunyikan di CSS,
+         JS yang menggerakkannya. */
       .sentence {
         position: absolute;
-        top: 50%;
+        top: 53%;
         left: 50%;
-        width: min(88vw, 980px);
+        width: min(92vw, 980px);
         margin: 0;
         transform: translate(-50%, -50%);
         text-align: center;
         font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-        font-size: clamp(36px, 10vw, 84px);
+        font-size: clamp(26px, 7.6vw, 68px);
         font-weight: 560;
-        line-height: 1.14;
+        line-height: 1.18;
         letter-spacing: -0.02em;
         color: #EDEBE6;
         text-shadow: 0 2px 26px rgba(3, 6, 8, 0.45);
         pointer-events: none;
       }
-      .sentence .w {
-        display: inline-block;
+      .sentence .line {
+        display: block;
+        white-space: nowrap;
         opacity: 0;
         filter: blur(14px);
         transform: translateY(20px);
         will-change: opacity, filter, transform;
       }
-      /* Satu kata aksen: italic serif, sedikit lebih besar supaya
-         terasa sebagai penekanan, bukan font kedua yang berisik. */
-      .sentence .accent {
-        font-family: "Instrument Serif", Georgia, serif;
-        font-style: italic;
-        font-weight: 400;
-        font-size: 1.1em;
-        letter-spacing: -0.01em;
-      }
-
-      /* Petunjuk scroll kecil: terlihat di cover dan di akhir babak,
-         memudar selama transisi berjalan. Tanpa tombol, tanpa pil. */
-      .cue {
-        position: absolute;
-        left: 50%;
-        bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        transform: translateX(-50%);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-        opacity: 0;
-        pointer-events: none;
-      }
-      .cue span {
-        font: 500 11px/1 "Schibsted Grotesk", system-ui, sans-serif;
-        letter-spacing: 0.34em;
-        text-indent: 0.34em;
-        text-transform: uppercase;
-        color: rgba(237, 235, 230, 0.66);
-      }
-      .cue i {
-        position: relative;
-        width: 1px;
-        height: 42px;
-        overflow: hidden;
-        background: rgba(237, 235, 230, 0.18);
-      }
-      .cue i::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: -16px;
-        width: 1px;
-        height: 16px;
-        background: rgba(237, 235, 230, 0.85);
-        animation: cue-drip 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-      }
-      @keyframes cue-drip {
-        0% { transform: translateY(0); opacity: 0; }
-        25% { opacity: 1; }
-        100% { transform: translateY(58px); opacity: 0; }
-      }
 
       @media (prefers-reduced-motion: reduce) {
-        /* Logo dan petunjuk diam, tapi video hujan tetap jalan dan
+        /* Logo diam, tapi video hujan di cover tetap jalan dan
            transisi scroll tetap mengikuti tangan pengunjung sendiri:
-           pemiliknya secara eksplisit minta MP4-nya terus bergerak. */
-        .logo-inner, .logo svg, .cue i::after { animation: none; }
+           pemiliknya secara eksplisit minta MP4-nya bergerak di cover
+           dan membeku lembut saat teks tampil. */
+        .logo-inner, .logo svg { animation: none; }
         .rain { transition: none; }
       }
     </style>
@@ -298,29 +284,26 @@
       </div>
 
       <h1 class="sentence" aria-label="What if an idea could become something extraordinary?">
-        <span class="w" aria-hidden="true">What</span>
-        <span class="w" aria-hidden="true">if</span>
-        <span class="w" aria-hidden="true">an</span>
-        <span class="w" aria-hidden="true">idea</span>
-        <span class="w" aria-hidden="true">could</span>
-        <span class="w" aria-hidden="true">become</span>
-        <span class="w" aria-hidden="true">something</span>
-        <span class="w accent" aria-hidden="true">extraordinary?</span>
+        <span class="line" aria-hidden="true">What if an idea</span>
+        <span class="line" aria-hidden="true">could become something</span>
+        <span class="line" aria-hidden="true">extraordinary?</span>
       </h1>
-
-      <div class="cue" id="cue" aria-hidden="true">
-        <span>scroll</span>
-        <i></i>
-      </div>
     </main>
 
     <script>
       (function () {
         var stage = document.querySelector('.stage');
         var video = document.querySelector('.rain');
-        var cue = document.getElementById('cue');
-        var words = Array.prototype.slice.call(document.querySelectorAll('.sentence .w'));
+        var lines = Array.prototype.slice.call(document.querySelectorAll('.sentence .line'));
         var started = false;
+        /* textPhase: teks sudah mulai tampil, video tidak boleh
+           dihidupkan lagi oleh penjaga autoplay mana pun. targetRate:
+           kecepatan tujuan mengikuti scroll, 1 di cover, turun halus
+           ke 0 saat teks muncul. */
+        var textPhase = false;
+        var targetRate = 1;
+        var rateTimer = 0;
+        var lastRateTime = 0;
 
         /* Senyap total adalah syarat autoplay jalan sendiri tanpa
            ketukan; dikunci sebelum video diminta memutar. */
@@ -329,6 +312,9 @@
         video.setAttribute('muted', '');
 
         function tryPlay() {
+          /* Selama teks tampil, hujan memang harus berhenti; jangan
+             pernah dihidupkan oleh ketukan, fokus, atau penjaga. */
+          if (textPhase || targetRate <= 0.03) return;
           if (!video.paused && !video.ended) return;
           video.muted = true;
           var p;
@@ -340,9 +326,62 @@
           if (p && p.catch) p.catch(function () {});
         }
 
+        /* Kecepatan video mengejar targetRate dengan peluruhan halus,
+           jadi melambat dan menghidup lagi terasa lembut, tidak ada
+           pause atau play mendadak yang kasar. Begitu kecepatan sudah
+           sangat pelan dan targetnya nol, barulah benar-benar pause
+           membeku di frame terakhir. Penggeraknya timer 33ms, bukan
+           requestAnimationFrame, supaya ramp tetap berjalan dan
+           pasti sampai membeku juga di webview yang pelit frame. */
+        function scheduleRate() {
+          if (rateTimer || video.paused) return;
+          var effective = Math.max(0.04, targetRate);
+          if (targetRate === 0 || Math.abs((video.playbackRate || 1) - effective) > 0.01) {
+            rateTimer = setTimeout(function () {
+              animateRate(performance.now());
+            }, 33);
+          }
+        }
+        function animateRate(now) {
+          rateTimer = 0;
+          if (document.hidden || video.paused) {
+            lastRateTime = 0;
+            return;
+          }
+          var dt = lastRateTime ? Math.min(50, now - lastRateTime) : 16;
+          lastRateTime = now;
+          var current = video.playbackRate || 1;
+          var effective = Math.max(0.04, targetRate);
+          var next = current + (effective - current) * (1 - Math.exp(-dt / 150));
+          if (targetRate === 0 && next <= 0.05) {
+            video.pause();
+            video.playbackRate = 0.04;
+            lastRateTime = 0;
+            return;
+          }
+          if (Math.abs(effective - next) <= 0.01) {
+            video.playbackRate = effective;
+            lastRateTime = 0;
+            return;
+          }
+          video.playbackRate = next;
+          /* Sebagian browser membatasi kecepatan minimum; kalau
+             kecepatan tidak bisa turun lagi dan targetnya nol,
+             bekukan saja daripada berputar selamanya. */
+          if (Math.abs(video.playbackRate - current) < 0.002) {
+            if (targetRate === 0) video.pause();
+            lastRateTime = 0;
+            return;
+          }
+          rateTimer = setTimeout(function () {
+            animateRate(performance.now());
+          }, 33);
+        }
+
         video.addEventListener('playing', function () {
           started = true;
           video.classList.add('playing');
+          scheduleRate();
         });
         /* Frame pertama siap: tampilkan videonya menggantikan poster,
            jangan menunggu event playing yang kadang terlambat di webview. */
@@ -353,9 +392,10 @@
         video.addEventListener('loadedmetadata', tryPlay);
 
         /* Kalau webview menjeda video di tengah jalan (bukan karena tab
-           disembunyikan), hidupkan lagi diam-diam. */
+           disembunyikan dan bukan karena teks sedang tampil), hidupkan
+           lagi diam-diam. Pause beku saat teks tampil tidak diganggu. */
         video.addEventListener('pause', function () {
-          if (!document.hidden) setTimeout(tryPlay, 350);
+          if (!document.hidden && !textPhase) setTimeout(tryPlay, 350);
         });
 
         /* Ketukan di mana pun ikut mencoba memutar, tanpa petunjuk apa
@@ -370,7 +410,9 @@
           if (document.hidden) {
             video.pause();
           } else {
+            /* tryPlay sendiri menolak kalau teks sedang tampil. */
             tryPlay();
+            scheduleRate();
           }
         });
         window.addEventListener('pageshow', tryPlay);
@@ -379,8 +421,10 @@
         tryPlay();
 
         /* Penjaga senyap: selama halaman terlihat dan hujan belum jalan,
-           coba lagi berkala. Berhenti sendiri begitu video bergerak. */
+           coba lagi berkala. Berhenti sendiri begitu video bergerak,
+           dan tidak pernah menghidupkan hujan saat teks tampil. */
         var guard = setInterval(function () {
+          if (textPhase || targetRate <= 0.03) return;
           if (started && !video.paused) {
             clearInterval(guard);
             return;
@@ -406,29 +450,50 @@
           /* Transisi selesai di 88% perjalanan scroll; sisanya menahan
              keadaan akhir supaya akhir babak terasa menetap. */
           var p = max > 0 ? clamp01(window.scrollY / (max * 0.88)) : 0;
+
+          /* Kecepatan hujan mengikuti scroll dengan kurva halus:
+             penuh di cover, mulai melambat di 0.22, dan mencapai nol
+             di 0.38, sesaat sesudah teks mulai tampil di 0.34, jadi
+             hujan melambat lembut lalu membeku, bukan berhenti
+             mendadak. Scroll balik menaikkan targetnya lagi dan
+             video hidup bertahap dari sangat pelan. */
+          var wasTextPhase = textPhase;
+          textPhase = p >= 0.34;
+          targetRate = 1 - smoother(clamp01((p - 0.22) / 0.16));
+          if (wasTextPhase && !textPhase && video.paused) {
+            video.playbackRate = 0.04;
+            tryPlay();
+          }
+          scheduleRate();
+
           if (Math.abs(p - lastP) < 0.0005) return;
           lastP = p;
 
-          /* Logo naik-mengecil dan embun menipis mengikuti kurva halus
-             sepanjang 0..0.85, selesai sebelum kata terakhir jernih. */
-          var logoP = smoother(clamp01(p / 0.85));
+          /* Logo berangkat lebih dulu: naik-mengecil mengikuti kurva
+             halus sepanjang 0..0.62, jadi logo sudah jelas di atas
+             sebelum teks mulai muncul dan tidak pernah bertemu
+             menempel dengan baris teks teratas. */
+          var logoP = smoother(clamp01(p / 0.62));
           stage.style.setProperty('--p', logoP.toFixed(4));
 
-          /* Kata demi kata menembus embun: tiap kata mulai bergeser
-             0.075 sesudah kata sebelumnya, jernih dalam rentang 0.22. */
-          for (var i = 0; i < words.length; i++) {
-            var t = smoother(clamp01((p - (0.16 + i * 0.075)) / 0.22));
-            var w = words[i];
-            w.style.opacity = t.toFixed(3);
-            w.style.filter = t >= 1 ? 'none' : 'blur(' + ((1 - t) * 14).toFixed(2) + 'px)';
-            w.style.transform = t >= 1 ? 'none' : 'translateY(' + ((1 - t) * 20).toFixed(1) + 'px)';
-          }
+          /* Background justru makin buram saat teks muncul: mulai
+             menebal di 0.26 dan mencapai buram penuh di 0.80,
+             mengikuti scroll dengan easing lembut, berlawanan arah
+             dengan keadaan cover yang hanya buram tipis. */
+          var bgP = smoother(clamp01((p - 0.26) / 0.54));
+          stage.style.setProperty('--bg', bgP.toFixed(4));
 
-          /* Petunjuk scroll: hadir di cover, hilang selama transisi,
-             kembali halus di akhir babak. */
-          var cueIn = clamp01(1 - p / 0.05);
-          var cueOut = clamp01((p - 0.93) / 0.07);
-          cue.style.opacity = Math.max(cueIn, cueOut).toFixed(3);
+          /* Baris demi baris menembus embun, tapi baru mulai di 0.34,
+             saat logo sudah melewati area teks dengan jarak aman yang
+             terlihat. Tiap baris mulai 0.16 sesudah baris sebelumnya
+             dan jernih sebagai satu kesatuan dalam rentang 0.24. */
+          for (var i = 0; i < lines.length; i++) {
+            var t = smoother(clamp01((p - (0.34 + i * 0.16)) / 0.24));
+            var line = lines[i];
+            line.style.opacity = t.toFixed(3);
+            line.style.filter = t >= 1 ? 'none' : 'blur(' + ((1 - t) * 14).toFixed(2) + 'px)';
+            line.style.transform = t >= 1 ? 'none' : 'translateY(' + ((1 - t) * 20).toFixed(1) + 'px)';
+          }
         }
 
         function requestRender() {
@@ -439,6 +504,13 @@
         }
 
         window.addEventListener('scroll', requestRender, { passive: true });
+        document.addEventListener('scroll', requestRender, { passive: true });
+        /* Di webview HP event scroll kadang datang terlambat selama
+           jempol masih bergerak; sentuhan dan roda mouse ikut meminta
+           gambar ulang supaya transisi mengikuti tangan, bukan
+           mengejar sesudahnya. Keduanya pasif, tidak menahan scroll. */
+        document.addEventListener('touchmove', requestRender, { passive: true });
+        window.addEventListener('wheel', requestRender, { passive: true });
         window.addEventListener('resize', requestRender);
         window.addEventListener('orientationchange', requestRender);
         render();
