@@ -62,9 +62,9 @@
       }
 
       /* Panggung hujan tetap diam di belakang; logo dan kalimat
-         bergerak mengikuti scroll. Di cover video hujannya bergerak,
-         lalu membeku begitu teks mulai tampil. Panggung dan seluruh
-         isinya tembus sentuhan: jempol yang menggeser layar harus
+         bergerak mengikuti scroll. Video hujannya bergerak terus
+         di semua babak, juga di balik blur dan teks. Panggung dan
+         seluruh isinya tembus sentuhan: jempol yang menggeser layar harus
          sampai ke dokumen di belakangnya, bukan tertahan lapisan
          video yang menutupi layar penuh. */
       .stage {
@@ -133,7 +133,7 @@
         /* Saat logo tampil di cover, hujan hanya buram tipis (2.5px)
            dan tetesnya terlihat bergerak. Begitu teks mulai muncul,
            background menjadi lebih buram tapi moderat saja, hingga
-           9px mengikuti scroll: tetes beku masih samar terbaca
+           9px mengikuti scroll: tetes yang terus bergerak masih samar terbaca
            bentuknya di belakang kalimat, tidak melebur jadi kabut.
            Skala ikut membesar sedikit agar tepi blur tidak bocor. */
         /* Di babak 2 efek blur yang sama diteruskan lebih jauh:
@@ -328,6 +328,10 @@
          Keadaan awal disembunyikan di CSS, JS yang menggerakkannya. */
       .sentence {
         position: absolute;
+        /* Di atas lapisan usapan jari (z-index 1), sejajar logo:
+           teks babak 1 dan bayangan blurnya di babak 2 tidak
+           pernah tertutup jalur jernih hasil usapan. */
+        z-index: 2;
         top: calc(53% - clamp(46px, 13.45vw, 120px));
         left: 50%;
         width: min(92vw, 980px);
@@ -362,24 +366,30 @@
       }
 
       /* Isi babak 2, introduction di atas dunia hujan yang
-         sama: kalimat perkenalan full warna putih saja, tanpa
-         aksen warna lain dan tanpa label apa pun. Bloknya rata
-         tengah secara horizontal. Di layar lebar titik tengahnya
-         di tengah panggung; di HP titik tengahnya diangkat ke
-         40% tinggi area yang benar-benar terlihat (svh), sama
-         seperti blok logo-teks babak 1, jadi teksnya dominan ke
-         atas sedikit, bukan jatuh di tengah atau bawah. Satuan
-         svh dipakai, bukan persen panggung, karena panggung
-         setinggi viewport terbesar (lvh) sedangkan area terlihat
-         saat toolbar browser tampil adalah svh. Lapisan
-         akhirnya: background hujan blur, logo dan teks amazing
-         blur samar di belakang, teks introduction ini jernih di
-         depan. Munculnya sama persis seperti halaman
-         sebelumnya: PER BARIS tetap, tiap baris menembus embun
-         dari buram dan transparan menjadi jernih berurutan
-         mengikuti scroll (lihat JS), dan scroll balik
-         membalikkannya baris demi baris sampai hilang, lalu
-         tulisan amazing menjernih lagi. */
+         sama: judul besar dan kalimat perkenalan di bawahnya,
+         full warna putih saja, tanpa aksen warna lain dan
+         tanpa label apa pun. Seluruh teksnya RATA KIRI:
+         judul dan keempat baris kecilnya berbagi tepi kiri
+         yang sama persis, sejajar rapi. Lebar blok 88vw
+         memberi margin kiri yang nyaman di HP (sekitar 6vw
+         dari tepi layar) tanpa membuat baris terpanjang
+         sesak. Di layar lebar titik tengah bloknya di tengah
+         panggung; di HP titik tengahnya diangkat ke 40%
+         tinggi area yang benar-benar terlihat (svh), sama
+         seperti blok logo-teks babak 1, jadi teksnya dominan
+         ke atas sedikit, bukan jatuh di tengah atau bawah.
+         Satuan svh dipakai, bukan persen panggung, karena
+         panggung setinggi viewport terbesar (lvh) sedangkan
+         area terlihat saat toolbar browser tampil adalah svh.
+         Lapisan akhirnya: background hujan blur, logo dan
+         teks amazing blur samar di belakang, teks
+         introduction ini jernih di depan. Munculnya sama
+         persis seperti halaman sebelumnya: PER BARIS tetap,
+         judul lebih dulu lalu baris-baris kecilnya, tiap
+         baris menembus embun dari buram dan transparan
+         menjadi jernih berurutan mengikuti scroll (lihat JS),
+         dan scroll balik membalikkannya baris demi baris
+         sampai hilang, lalu tulisan amazing menjernih lagi. */
       .intro {
         position: absolute;
         /* Lapisan paling depan: di atas hujan blur serta logo
@@ -388,9 +398,10 @@
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
-        width: min(92vw, 980px);
+        width: min(88vw, 760px);
         color: #FFFFFF;
         font-family: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+        text-align: left;
         pointer-events: none;
       }
       @media (max-width: 640px) {
@@ -400,31 +411,67 @@
           top: 40svh;
         }
       }
-      /* Font persis sama dengan kalimat halaman pertama
-         (WHAT IF AN IDEA...): Schibsted Grotesk, ukuran,
-         weight 560, line-height, dan letter-spacing yang
-         sama, rata tengah, dan kapital semua seperti
-         halaman pertama. Bedanya hanya full putih dan
-         kalimatnya enam baris tetap yang rapi di HP;
-         pemenggalannya dijaga tidak lebih panjang dari
-         baris terpanjang babak 1 ("COULD BECOME
-         SOMETHING") supaya huruf kapitalnya yang lebih
-         lebar tetap muat satu baris tanpa mengecilkan
-         ukuran font. */
-      .intro-text {
+      /* Judul "HI, I'M USAID": font persis sama dengan
+         kalimat halaman pertama (WHAT IF AN IDEA...):
+         Schibsted Grotesk, ukuran, weight 560, line-height,
+         dan letter-spacing yang sama, kapital semua, full
+         putih. Bedanya hanya rata kiri, bukan rata tengah. */
+      .intro-title {
         margin: 0;
-        text-align: center;
+        text-align: left;
         font-size: clamp(21px, 6.15vw, 62px);
         font-weight: 560;
         line-height: 1.18;
         letter-spacing: -0.01em;
         text-shadow: 0 2px 26px rgba(3, 6, 8, 0.45);
       }
-      /* Tiap baris satu kesatuan, keadaan awalnya persis
-         baris babak 1: transparan, blur 14px, turun 20px.
-         JS menjernihkannya berurutan mengikuti scroll
-         dengan kurva dan nilai yang sama. */
-      .intro-text .line {
+      /* Lapisan usapan jari/kursor, hidup di kedua babak:
+         salinan jernih frame hujan yang sama, digambar JS ke
+         kanvas ini hanya di jalur sentuhan atau gerakan mouse,
+         di atas hujan blur dan selaput embun tapi di bawah logo
+         dan teks (z-index 1), jadi teks tetap terbaca di
+         atasnya. Skala transform-nya persis rumus lapisan hujan
+         blur, supaya tetes jernihnya sejajar dengan bentuk
+         buram di belakangnya, di cover yang hujannya bergerak
+         maupun di babak 2 yang blurnya menebal. Saat tidak diusap
+         kanvas ini kosong transparan, jadi komposisi dan
+         animasi kedua babak tidak berubah sama sekali. */
+      .wipe {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        display: block;
+        opacity: 1;
+        filter: brightness(0.97) saturate(0.96);
+        transform: scale(calc(1.04 + var(--bg) * 0.04 + var(--dissolve) * 0.06));
+        pointer-events: none;
+      }
+      /* Kalimat perkenalan di bawah judul, ukuran sekitar
+         60% judul (3.69vw berbanding 6.15vw), font dan warna
+         putih yang sama, rata kiri dengan tepi kiri sejajar
+         judul. Empat baris tetap persis susunan pemiliknya;
+         baris terpanjangnya ("exploring ideas and turning
+         them") tetap muat satu baris di HP pada ukuran ini.
+         Jarak antarbarisnya seragam mengikuti line-height
+         1.35, dan jeda dari judul ke baris pertama dijaga
+         proporsional dengan ukuran teksnya, jadi blok kecil
+         ini terasa simetris rapi. */
+      .intro-sub {
+        margin: clamp(14px, 3.2vw, 30px) 0 0;
+        text-align: left;
+        font-size: clamp(13px, 3.69vw, 37px);
+        font-weight: 560;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+        text-shadow: 0 2px 26px rgba(3, 6, 8, 0.45);
+      }
+      /* Tiap baris, judul maupun baris kecil, satu kesatuan
+         dengan keadaan awal persis baris babak 1: transparan,
+         blur 14px, turun 20px. JS menjernihkannya berurutan
+         mengikuti scroll dengan kurva dan nilai yang sama. */
+      .intro .line {
         display: block;
         white-space: nowrap;
         opacity: 0;
@@ -432,24 +479,12 @@
         transform: translateY(20px);
         will-change: opacity, filter, transform;
       }
-      /* Susunan persis contoh pemiliknya, kini kapital
-         semua seperti halaman pertama:
-         "HI, I'M A CURIOUS MIND" sebagai baris pertama, lalu
-         sisanya, "WHO LOVES EXPLORING IDEAS AND TURNING THEM
-         INTO REALITY THROUGH CREATIVITY AND TECHNOLOGY.",
-         mengalir di baris-baris bawahnya. Ritme jaraknya
-         seragam penuh: tidak ada jeda ekstra di bawah baris
-         pertama, jadi jarak antar baseline keenam baris sama
-         persis mengikuti line-height 1.18 dan bloknya terasa
-         simetris rapi dari atas sampai bawah. Font, warna
-         full putih, dan animasi menjernih per barisnya
-         tidak berubah. */
 
       @media (prefers-reduced-motion: reduce) {
         /* Logo diam, tapi video hujan di cover tetap jalan dan
            transisi scroll tetap mengikuti tangan pengunjung sendiri:
            pemiliknya secara eksplisit minta MP4-nya bergerak di cover
-           dan membeku lembut saat teks tampil. */
+           dan terus bergerak di balik blur dan teks. */
         .logo-inner, .logo svg { animation: none; }
         .rain { transition: none; }
       }
@@ -477,6 +512,11 @@
       <div class="frost" aria-hidden="true"></div>
       <div class="shade" aria-hidden="true"></div>
       <div class="top-shade" aria-hidden="true"></div>
+      <!-- Kanvas usapan jari/kursor kedua babak: JS menggambar
+           hujan jernih hanya di jalur sentuhan atau gerakan
+           mouse, lalu blur menutup lagi pelan. Kosong transparan
+           saat tidak diusap. -->
+      <canvas class="wipe" aria-hidden="true"></canvas>
 
       <h1 class="sentence" aria-label="What if an idea could become something amazing?">
         <span class="line" aria-hidden="true">WHAT IF AN IDEA</span>
@@ -484,19 +524,20 @@
         <span class="line" aria-hidden="true">AMAZING?</span>
       </h1>
 
-      <!-- Babak 2, Introduction: hanya kalimat perkenalan
-           pemiliknya apa adanya, full putih, muncul per baris
-           menjernih dari blur seperti babak 1, di atas hujan
-           dan teks amazing yang ter-blur samar di belakangnya. -->
-      <section class="intro" aria-label="Hi, I'm a curious mind who loves exploring ideas and turning them into reality through creativity and technology.">
-        <h2 class="intro-text" aria-hidden="true">
-          <span class="line">HI, I'M A CURIOUS MIND</span>
-          <span class="line">WHO LOVES EXPLORING</span>
-          <span class="line">IDEAS AND TURNING THEM</span>
-          <span class="line">INTO REALITY THROUGH</span>
-          <span class="line">CREATIVITY AND</span>
-          <span class="line">TECHNOLOGY.</span>
-        </h2>
+      <!-- Babak 2, Introduction: judul besar "HI, I'M USAID"
+           lalu kalimat perkenalan pemiliknya lebih kecil di
+           bawahnya, semuanya rata kiri dan full putih, muncul
+           per baris menjernih dari blur seperti babak 1, di
+           atas hujan dan teks amazing yang ter-blur samar di
+           belakangnya. -->
+      <section class="intro" aria-label="Hi, I'm Usaid. I'm a curious mind who loves exploring ideas and turning them into reality through creativity and technology.">
+        <h2 class="intro-title line" aria-hidden="true">HI, I'M USAID</h2>
+        <p class="intro-sub" aria-hidden="true">
+          <span class="line">I'm a curious mind who loves</span>
+          <span class="line">exploring ideas and turning them</span>
+          <span class="line">into reality through creativity</span>
+          <span class="line">and technology.</span>
+        </p>
       </section>
 
       <!-- Logo Usaid: M balok di dalam oval horizontal, proporsi sama
@@ -519,17 +560,14 @@
         var scrollSpace = document.querySelector('.scroll-space');
         var video = document.querySelector('.rain');
         var lines = Array.prototype.slice.call(document.querySelectorAll('.sentence .line'));
-        var introLines = Array.prototype.slice.call(document.querySelectorAll('.intro-text .line'));
+        var introLines = Array.prototype.slice.call(document.querySelectorAll('.intro .line'));
 
         var started = false;
-        /* textPhase: teks sudah mulai tampil, video tidak boleh
-           dihidupkan lagi oleh penjaga autoplay mana pun. targetRate:
-           kecepatan tujuan mengikuti scroll, 1 di cover, turun halus
-           ke 0 saat teks muncul. */
-        var textPhase = false;
-        var targetRate = 1;
-        var rateTimer = 0;
-        var lastRateTime = 0;
+        /* Hujan jalan terus di semua babak: tidak pernah melambat,
+           membeku, atau berhenti, juga di balik blur yang menebal
+           dan teks yang tampil. Satu-satunya jeda adalah tab yang
+           disembunyikan browser, dan itu pun hidup lagi sendiri
+           begitu halaman terlihat. */
 
         /* Senyap total adalah syarat autoplay jalan sendiri tanpa
            ketukan; dikunci sebelum video diminta memutar. */
@@ -538,9 +576,6 @@
         video.setAttribute('muted', '');
 
         function tryPlay() {
-          /* Selama teks tampil, hujan memang harus berhenti; jangan
-             pernah dihidupkan oleh ketukan, fokus, atau penjaga. */
-          if (textPhase || targetRate <= 0.03) return;
           if (!video.paused && !video.ended) return;
           video.muted = true;
           var p;
@@ -552,73 +587,9 @@
           if (p && p.catch) p.catch(function () {});
         }
 
-        /* Kecepatan video mengejar targetRate dengan peluruhan halus,
-           jadi melambat dan menghidup lagi terasa lembut, tidak ada
-           pause atau play mendadak yang kasar. Begitu kecepatan sudah
-           sangat pelan dan targetnya nol, barulah benar-benar pause
-           membeku di frame terakhir. Penggeraknya timer 33ms, bukan
-           requestAnimationFrame, supaya ramp tetap berjalan dan
-           pasti sampai membeku juga di webview yang pelit frame.
-           Lantai kecepatannya 0.07, bukan lebih rendah: sebagian
-           browser menolak playbackRate di bawah sekitar 0.0625
-           dengan melempar error, dan error itu akan menghentikan
-           ramp sebelum video sempat membeku. Penugasan kecepatan
-           juga dibungkus penjaga supaya penolakan browser mana pun
-           tidak pernah menghentikan transisi. */
-        function setRate(v) {
-          try {
-            video.playbackRate = v;
-          } catch (e) {}
-        }
-        function scheduleRate() {
-          if (rateTimer || video.paused) return;
-          var effective = Math.max(0.07, targetRate);
-          if (targetRate === 0 || Math.abs((video.playbackRate || 1) - effective) > 0.01) {
-            rateTimer = setTimeout(function () {
-              animateRate(performance.now());
-            }, 33);
-          }
-        }
-        function animateRate(now) {
-          rateTimer = 0;
-          if (document.hidden || video.paused) {
-            lastRateTime = 0;
-            return;
-          }
-          var dt = lastRateTime ? Math.min(50, now - lastRateTime) : 16;
-          lastRateTime = now;
-          var current = video.playbackRate || 1;
-          var effective = Math.max(0.07, targetRate);
-          var next = current + (effective - current) * (1 - Math.exp(-dt / 150));
-          if (targetRate === 0 && next <= 0.085) {
-            video.pause();
-            setRate(0.07);
-            lastRateTime = 0;
-            return;
-          }
-          if (Math.abs(effective - next) <= 0.01) {
-            setRate(effective);
-            lastRateTime = 0;
-            return;
-          }
-          setRate(next);
-          /* Sebagian browser membatasi kecepatan minimum; kalau
-             kecepatan tidak bisa turun lagi dan targetnya nol,
-             bekukan saja daripada berputar selamanya. */
-          if (Math.abs(video.playbackRate - current) < 0.002) {
-            if (targetRate === 0) video.pause();
-            lastRateTime = 0;
-            return;
-          }
-          rateTimer = setTimeout(function () {
-            animateRate(performance.now());
-          }, 33);
-        }
-
         video.addEventListener('playing', function () {
           started = true;
           video.classList.add('playing');
-          scheduleRate();
         });
         /* Frame pertama siap: tampilkan videonya menggantikan poster,
            jangan menunggu event playing yang kadang terlambat di webview. */
@@ -628,11 +599,11 @@
         video.addEventListener('canplay', tryPlay);
         video.addEventListener('loadedmetadata', tryPlay);
 
-        /* Kalau webview menjeda video di tengah jalan (bukan karena tab
-           disembunyikan dan bukan karena teks sedang tampil), hidupkan
-           lagi diam-diam. Pause beku saat teks tampil tidak diganggu. */
+        /* Kalau webview menjeda video di tengah jalan (bukan karena
+           tab disembunyikan), hidupkan lagi diam-diam: hujan tidak
+           boleh berhenti di babak mana pun. */
         video.addEventListener('pause', function () {
-          if (!document.hidden && !textPhase) setTimeout(tryPlay, 350);
+          if (!document.hidden) setTimeout(tryPlay, 350);
         });
 
         /* Ketukan di mana pun ikut mencoba memutar, tanpa petunjuk apa
@@ -647,9 +618,7 @@
           if (document.hidden) {
             video.pause();
           } else {
-            /* tryPlay sendiri menolak kalau teks sedang tampil. */
             tryPlay();
-            scheduleRate();
           }
         });
         window.addEventListener('pageshow', tryPlay);
@@ -657,11 +626,10 @@
 
         tryPlay();
 
-        /* Penjaga senyap: selama halaman terlihat dan hujan belum jalan,
-           coba lagi berkala. Berhenti sendiri begitu video bergerak,
-           dan tidak pernah menghidupkan hujan saat teks tampil. */
+        /* Penjaga senyap: selama halaman terlihat dan hujan belum
+           jalan, coba lagi berkala. Berhenti sendiri begitu video
+           bergerak. */
         var guard = setInterval(function () {
-          if (textPhase || targetRate <= 0.03) return;
           if (started && !video.paused) {
             clearInterval(guard);
             return;
@@ -677,6 +645,254 @@
         function smoother(t) {
           return t * t * t * (t * (t * 6 - 15) + 10);
         }
+
+        /* --- Sentuhan jari / gerakan mouse menghapus blur,
+           di kedua babak ---
+           Kanvas .wipe menggambar salinan JERNIH frame hujan yang
+           sama (video yang sedang bergerak, atau posternya kalau
+           video belum siap), tapi hanya di jalur sentuhan: masker
+           di kanvas terpisah dicap lingkaran lembut mengikuti
+           jari, lalu frame jernih dipotong mengikuti masker itu.
+           Maskernya memudar terus, jadi blur menutup lagi pelan
+           sesudah jari lepas atau berhenti, seperti embun yang
+           kembali. Selagi jari atau kursor bergerak, jalurnya
+           dicap ulang tiap frame supaya tetap jernih mengikuti;
+           begitu berhenti, pencapan ikut berhenti dan blur
+           menutup lagi walau jari masih menempel.
+           Sentuhan dibaca dari touchmove pasif, bukan pointer
+           events: dengan touch-action pan-y browser mengambil
+           alih swipe vertikal untuk scroll dan membatalkan
+           pointer, sedangkan touchmove tetap datang selama jari
+           bergerak. Tidak ada preventDefault di mana pun, jadi
+           scroll vertikal jalan persis seperti sebelumnya;
+           usapan hanya ikut menempel di jalur jari. Mouse di
+           komputer mengusap hanya dengan bergerak melayang,
+           tanpa perlu klik, sama seperti jari di HP. Efek ini
+           hidup di kedua babak: di cover hujan jernihnya ikut
+           bergerak di jalur usapan di kedua babak, jadi yang
+           terungkap hujan yang sedang bergerak jernih. Saat tidak ada usapan kanvasnya
+           kosong, jadi komposisi dan animasi tidak berubah. */
+        var wipeCanvas = document.querySelector('.wipe');
+        var wipeCtx = wipeCanvas.getContext('2d');
+        var posterImg = document.querySelector('.poster');
+        var maskCanvas = document.createElement('canvas');
+        var maskCtx = maskCanvas.getContext('2d');
+        var wipeEnabled = false;
+        var wipeW = 0;
+        var wipeH = 0;
+        var wipeDpr = 1;
+        var wipeActive = false; /* jari menempel / mouse melayang */
+        var wipeX = 0;
+        var wipeY = 0;
+        var wipeScale = 1.14; /* skala visual kanvas saat ini */
+        var wipeMovedAt = 0; /* kapan jari/kursor terakhir bergerak */
+        var wipeLastX = null;
+        var wipeLastY = null;
+        var wipeRaf = 0;
+        var wipeLastTime = 0;
+        var wipeLastStamp = 0;
+
+        function wipeResize() {
+          var w = stage.clientWidth || window.innerWidth;
+          var h = stage.clientHeight || window.innerHeight;
+          if (w === wipeW && h === wipeH) return;
+          wipeW = w;
+          wipeH = h;
+          /* DPR dibatasi 1.5: cukup jernih, tetap ringan digambar
+             ulang tiap frame di HP. Mengubah ukuran kanvas
+             mengosongkannya, jadi putaran layar membersihkan
+             jalur usapan, itu tidak apa-apa. */
+          wipeDpr = Math.min(1.5, window.devicePixelRatio || 1);
+          wipeCanvas.width = Math.round(w * wipeDpr);
+          wipeCanvas.height = Math.round(h * wipeDpr);
+          maskCanvas.width = wipeCanvas.width;
+          maskCanvas.height = wipeCanvas.height;
+          wipeLastX = null;
+          wipeLastY = null;
+        }
+
+        function wipeRadius() {
+          /* Sekitar selebar bantalan jari di HP, membesar halus
+             di layar lebar, dibatasi supaya tidak menelan teks.
+             Dibagi skala visual kanvas, karena cap di kanvas ikut
+             membesar saat ditampilkan. */
+          return Math.max(58, Math.min(96, wipeW * 0.17)) / wipeScale;
+        }
+
+        function wipeStamp(x, y) {
+          var r = wipeRadius();
+          var g = maskCtx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, 'rgba(255,255,255,0.42)');
+          g.addColorStop(0.55, 'rgba(255,255,255,0.30)');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          maskCtx.globalCompositeOperation = 'source-over';
+          maskCtx.fillStyle = g;
+          maskCtx.beginPath();
+          maskCtx.arc(x, y, r, 0, Math.PI * 2);
+          maskCtx.fill();
+          wipeLastStamp = performance.now();
+        }
+
+        function wipeStampPath(x, y) {
+          if (wipeLastX === null) {
+            wipeStamp(x, y);
+          } else {
+            /* Cap beruntun di sepanjang gerakan supaya jalur
+               cepat tidak putus-putus. */
+            var dx = x - wipeLastX;
+            var dy = y - wipeLastY;
+            var dist = Math.sqrt(dx * dx + dy * dy);
+            var step = Math.max(10, wipeRadius() * 0.32);
+            var n = Math.max(1, Math.ceil(dist / step));
+            for (var i = 1; i <= n; i++) {
+              wipeStamp(wipeLastX + dx * i / n, wipeLastY + dy * i / n);
+            }
+          }
+          wipeLastX = x;
+          wipeLastY = y;
+        }
+
+        function wipeDraw() {
+          /* Frame jernih digambar cover-fit persis seperti
+             object-fit: cover lapisan hujan, jadi tetesnya
+             sejajar dengan bayangan buram di belakangnya. */
+          var src = null;
+          var sw = 0;
+          var sh = 0;
+          if (video.readyState >= 2 && video.videoWidth > 0) {
+            src = video;
+            sw = video.videoWidth;
+            sh = video.videoHeight;
+          } else if (posterImg.naturalWidth > 0) {
+            src = posterImg;
+            sw = posterImg.naturalWidth;
+            sh = posterImg.naturalHeight;
+          }
+          wipeCtx.setTransform(wipeDpr, 0, 0, wipeDpr, 0, 0);
+          wipeCtx.globalCompositeOperation = 'source-over';
+          wipeCtx.clearRect(0, 0, wipeW, wipeH);
+          if (!src) return;
+          var scale = Math.max(wipeW / sw, wipeH / sh);
+          var dw = sw * scale;
+          var dh = sh * scale;
+          wipeCtx.drawImage(src, (wipeW - dw) / 2, (wipeH - dh) / 2, dw, dh);
+          wipeCtx.globalCompositeOperation = 'destination-in';
+          wipeCtx.setTransform(1, 0, 0, 1, 0, 0);
+          wipeCtx.drawImage(maskCanvas, 0, 0);
+          wipeCtx.globalCompositeOperation = 'source-over';
+        }
+
+        function wipeFrame(now) {
+          wipeRaf = 0;
+          if (!wipeEnabled) {
+            wipeLastTime = 0;
+            return;
+          }
+          var dt = wipeLastTime ? Math.min(64, now - wipeLastTime) : 16;
+          wipeLastTime = now;
+          /* Masker memudar dengan peluruhan waktu: jalur usapan
+             terasa menutup lagi dalam sekitar dua-tiga detik
+             sesudah jari lepas atau berhenti bergerak. */
+          maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+          maskCtx.globalCompositeOperation = 'destination-out';
+          maskCtx.fillStyle = 'rgba(0,0,0,' + (1 - Math.exp(-dt / 1150)).toFixed(4) + ')';
+          maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+          maskCtx.setTransform(wipeDpr, 0, 0, wipeDpr, 0, 0);
+          /* Dicap ulang hanya selagi jari/kursor benar-benar
+             bergerak (plus jeda napas singkat). Begitu berhenti,
+             meski jari masih menempel atau mouse masih melayang
+             diam, pencapan berhenti dan peluruhan masker
+             menutup blur-nya lagi pelan-pelan. */
+          if (wipeActive && now - wipeMovedAt < 500) wipeStampPath(wipeX, wipeY);
+          wipeDraw();
+          /* Berhenti menggambar begitu jalur sudah lama tidak
+             dicap dan maskernya praktis habis; kanvas dibersihkan
+             supaya tidak ada sisa samar tertinggal. */
+          if (!wipeActive && now - wipeLastStamp > 3400) {
+            wipeCtx.setTransform(1, 0, 0, 1, 0, 0);
+            wipeCtx.clearRect(0, 0, wipeCanvas.width, wipeCanvas.height);
+            maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+            maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            wipeLastTime = 0;
+            return;
+          }
+          wipeRaf = requestAnimationFrame(wipeFrame);
+        }
+
+        function wipeKick() {
+          if (!wipeRaf && wipeEnabled) {
+            wipeLastTime = 0;
+            wipeRaf = requestAnimationFrame(wipeFrame);
+          }
+        }
+
+        function wipePoint(clientX, clientY) {
+          if (!wipeEnabled) return;
+          wipeResize();
+          /* Kanvas ditampilkan membesar (skala yang sama dengan
+             lapisan hujan blur, titik putarnya di tengah layar),
+             jadi koordinat sentuh di layar diubah balik ke
+             koordinat kanvas. Tanpa ini jalur jernihnya bergeser
+             menjauhi jari, makin terasa di dekat tepi. */
+          var x = wipeW / 2 + (clientX - wipeW / 2) / wipeScale;
+          var y = wipeH / 2 + (clientY - wipeH / 2) / wipeScale;
+          if (!wipeActive || Math.abs(x - wipeX) > 1.5 || Math.abs(y - wipeY) > 1.5) {
+            wipeMovedAt = performance.now();
+          }
+          wipeX = x;
+          wipeY = y;
+          wipeActive = true;
+          wipeKick();
+        }
+
+        function wipeRelease() {
+          wipeActive = false;
+          wipeLastX = null;
+          wipeLastY = null;
+        }
+
+        /* Dipanggil render() tiap posisi scroll berubah: usapan
+           hidup di kedua babak, yang mengikuti scroll hanya
+           skala visual kanvasnya, persis rumus CSS lapisan
+           hujan blur, supaya koordinat jari/kursor selalu
+           diterjemahkan ke titik yang benar di kanvas dan
+           tetes jernihnya tetap sejajar dengan bayangan buram
+           di belakangnya sepanjang transisi. */
+        function wipeSetState(bg, dissolve) {
+          wipeScale = 1.04 + bg * 0.04 + dissolve * 0.06;
+          if (!wipeEnabled) {
+            wipeEnabled = true;
+            wipeResize();
+          }
+        }
+
+        /* Jari: touchstart/touchmove pasif, scroll tidak pernah
+           ditahan. Satu jari saja yang diikuti. */
+        document.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 1) {
+            wipePoint(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        document.addEventListener('touchmove', function (e) {
+          if (e.touches.length === 1) {
+            wipePoint(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        document.addEventListener('touchend', wipeRelease, { passive: true });
+        document.addEventListener('touchcancel', wipeRelease, { passive: true });
+
+        /* Mouse dan pen di layar lebar: melayang saja sudah
+           mengusap, tanpa perlu menekan. Sentuhan tidak lewat
+           sini supaya tidak dobel dengan jalur touch di atas. */
+        document.addEventListener('pointermove', function (e) {
+          if (e.pointerType === 'touch') return;
+          wipePoint(e.clientX, e.clientY);
+        }, { passive: true });
+        document.addEventListener('pointerleave', function (e) {
+          if (e.pointerType !== 'touch') wipeRelease();
+        }, { passive: true });
+        document.addEventListener('mouseleave', wipeRelease, { passive: true });
+        window.addEventListener('resize', wipeResize);
 
         var lastKey = '';
         var ticking = false;
@@ -709,20 +925,8 @@
              menjernih berurutan, lalu menahan keadaan akhir). */
           var b2 = (window.scrollY - oldMax) / u;
 
-          /* Kecepatan hujan mengikuti scroll dengan kurva halus:
-             penuh di cover, mulai melambat di 0.22, dan mencapai nol
-             di 0.38, sesaat sesudah teks mulai tampil di 0.36, jadi
-             hujan melambat lembut lalu membeku, bukan berhenti
-             mendadak. Scroll balik menaikkan targetnya lagi dan
-             video hidup bertahap dari sangat pelan. */
-          var wasTextPhase = textPhase;
-          textPhase = p >= 0.34;
-          targetRate = 1 - smoother(clamp01((p - 0.22) / 0.16));
-          if (wasTextPhase && !textPhase && video.paused) {
-            setRate(0.07);
-            tryPlay();
-          }
-          scheduleRate();
+          /* Hujan tidak ikut scroll: kecepatannya tetap penuh di
+             semua babak, bergerak terus di balik blur dan teks. */
 
           /* Gambar ulang hanya kalau posisi atau ukuran benar-benar
              berubah; kunci ikut memuat ukuran supaya putaran layar
@@ -769,15 +973,16 @@
              kuat (8..38) dan jadi samar (16..38), menetap
              sebagai lapisan belakang di atas hujan blur.
              Di atasnya teks introduction full putih muncul
-             PER BARIS sama persis seperti halaman sebelumnya:
+             PER BARIS sama persis seperti halaman sebelumnya,
+             judul besar lebih dulu lalu empat baris kecilnya:
              tiap baris mulai 14svh sesudah baris sebelumnya
-             (baris pertama di 36, saat lapisan blur hampir
-             menetap) dan menjernih sebagai satu kesatuan
-             dalam rentang 26svh, dengan kurva smoother yang
-             sama, blur awal 14px yang sama, dan geseran naik
-             20px yang sama seperti baris-baris babak 1, jadi
-             kelembutan dan efek blurnya sehalus itu. Baris
-             terakhir jernih di 132, sisanya menahan keadaan
+             (judul di 36, saat lapisan blur hampir menetap)
+             dan menjernih sebagai satu kesatuan dalam rentang
+             26svh, dengan kurva smoother yang sama, blur awal
+             14px yang sama, dan geseran naik 20px yang sama
+             seperti baris-baris babak 1, jadi kelembutan dan
+             efek blurnya sehalus itu. Baris terakhir jernih
+             di 118, sisanya menahan keadaan
              akhir utuh terbaca. Scroll balik membalik
              semuanya persis karena tiap nilai murni fungsi
              posisi scroll: baris-baris introduction ngeblur
@@ -792,6 +997,10 @@
           stage.style.setProperty('--dissolve', dissolve.toFixed(4));
           stage.style.setProperty('--blur2', blur2.toFixed(4));
           stage.style.setProperty('--ghost', ghost.toFixed(4));
+
+          /* Usapan jari/kursor hidup di kedua babak; skala
+             kanvasnya mengikuti blur yang sedang berjalan. */
+          wipeSetState(bgP, dissolve);
 
           for (var j = 0; j < introLines.length; j++) {
             var lt = smoother(clamp01((b2 - (36 + j * 14)) / 26));
