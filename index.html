@@ -39,25 +39,30 @@
         -webkit-tap-highlight-color: transparent;
         touch-action: pan-y;
       }
-      /* Ruang scroll dua babak: 280svh pertama persis perjalanan
+      /* Ruang scroll tiga babak: 280svh pertama persis perjalanan
          babak 1 seperti sebelumnya (cover sampai teks amazing
-         menetap), lalu sekitar 160svh lagi untuk babak 2
-         Introduction dengan efek yang sama seperti halaman
-         sebelumnya: background hujan tetap ada dan ngeblur
-         makin kuat, tulisan amazing dan logo tetap di sana
+         menetap), lalu babak 2 Introduction dengan efek yang sama
+         seperti halaman sebelumnya: background hujan tetap ada dan
+         ngeblur makin kuat, tulisan amazing dan logo tetap di sana
          ditumpuk blur samar di belakang, lalu teks introduction
          full putih muncul PER BARIS di atasnya, tiap baris
          menjernih dari blur/kabut menjadi jelas berurutan
-         mengikuti scroll, sehalus baris-baris babak 1, dan
-         reversibel saat scroll balik. Sisa ruang di ujung
-         menahan keadaan akhir. svh dipakai supaya tinggi tidak
-         berubah saat toolbar browser HP bergerak; vh di
-         depannya jadi cadangan untuk webview lama yang belum
-         kenal svh, supaya ruang scrollnya tidak hilang sama
-         sekali. */
+         mengikuti scroll, sehalus baris-baris babak 1. Sesudah
+         introduction utuh terbaca dan ditahan sebentar, babak 3:
+         kamera mundur, halaman introduction itu menyusut masuk
+         menjadi isi layar monitor, bingkai monitor dan ruangan
+         gelap terungkap, dan siluet orang yang memang sudah duduk
+         di depan layar dari tadi ikut terungkap karena kamera
+         menjauh, sampai satu halaman penuh hanya adegan siluet
+         menatap monitor itu, tanpa teks atau elemen lain. Semua
+         reversibel saat scroll balik. Sisa ruang di ujung menahan
+         keadaan akhir. svh dipakai supaya tinggi tidak berubah
+         saat toolbar browser HP bergerak; vh di depannya jadi
+         cadangan untuk webview lama yang belum kenal svh, supaya
+         ruang scrollnya tidak hilang sama sekali. */
       .scroll-space {
-        height: 440vh;
-        height: 440svh;
+        height: 640vh;
+        height: 640svh;
         touch-action: pan-y;
       }
 
@@ -480,6 +485,113 @@
         will-change: opacity, filter, transform;
       }
 
+      /* --- Babak 3: kamera mundur dari halaman introduction ---
+         Halaman introduction itu sendiri adalah isi layar
+         komputernya. Seluruh dunia hujan babak 1-2 (video,
+         embun, logo, teks amazing, teks introduction) hidup di
+         dalam .world; selama babak 1-2 ia persis sepenuh layar
+         seperti sebelumnya, tanpa perubahan apa pun. Foto
+         komputer pemilik sudah dibuat transparan tepat di
+         bagian layarnya, dan foto itu dipasang sebagai bingkai
+         DI ATAS .world: halaman HI, I'M USAID terlihat lewat
+         lubang layar monitor yang sungguhan, bingkai dan
+         dinding ruangan gelapnya menutupi sekeliling halaman
+         itu. Scroll lanjut sesudah introduction: kamera
+         mundur. Bingkai transparan dan siluet orang mengecil
+         sebagai satu adegan yang sama, halaman introduction
+         tetap di belakang lubang layar dan menyusut sejajar
+         persis dengan lubangnya (teksnya tetap terbaca di
+         dalam layar, hujan di layarnya tetap bergerak), tidak
+         pernah lepas atau bergeser dari bingkainya. Orang itu
+         tidak muncul dari bawah dan tidak membesar sendiri;
+         posisinya tetap persis di komposisi foto asli, ia hanya
+         terungkap dari blur fokus karena kamera yang menjauh
+         melewatinya, seakan dia memang sudah duduk di depan
+         layar dari tadi. Akhirnya satu halaman penuh hanya
+         adegan itu: siluet menatap monitor yang layarnya
+         menampilkan halaman HI, I'M USAID, tanpa teks atau
+         elemen lain sama sekali. Geometri ketiganya (bingkai,
+         .world, orang) dihitung JS dari satu parameter kamera
+         yang sama, jadi isi layar tidak pernah lepas dari
+         lubang monitornya sepanjang perjalanan. */
+      .world {
+        position: absolute;
+        inset: 0;
+        /* Di bawah bingkai transparan (z-index 2) dan siluet
+           orang (z-index 3): halaman ini yang terlihat lewat
+           lubang layar monitornya. */
+        z-index: 1;
+        overflow: hidden;
+        /* Titik putar di pojok kiri atas: JS memetakan halaman
+           ini ke persegi layar monitor dengan translate+scale
+           dari titik itu. */
+        transform-origin: 0 0;
+        will-change: transform, clip-path;
+        pointer-events: none;
+      }
+      /* Kegelapan ruangan di sekeliling foto: senada dinding
+         gelap di foto (lebih terang samar di kanan atas),
+         jadi tepi foto melebur dan halaman akhir terasa satu
+         ruangan penuh, bukan foto yang ditempel di atas latar
+         asing. Selama babak 1-2 ia tertutup .world yang
+         sepenuh layar. */
+      .creation-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(ellipse 90% 60% at 85% 0%, rgba(96, 102, 108, 0.22) 0%, rgba(96, 102, 108, 0) 60%),
+          linear-gradient(180deg, #0b0c0d 0%, #060707 55%, #040505 100%);
+        pointer-events: none;
+      }
+      /* Dua lapis foto, persegi dan transform yang sama persis
+         (diisi JS): bingkai ruangan + monitor berlubang layar
+         transparan di atas halaman introduction, orang di
+         atasnya lagi, sejajar seperti foto aslinya. Titik
+         putar zoom tepat di tengah lubang layar monitor di
+         dalam foto, jadi kamera mundur lurus menjauhi layar
+         itu dan seluruh adegan mengecil sebagai satu
+         komposisi. */
+      .creation-frame,
+      .creation-person {
+        position: absolute;
+        display: block;
+        pointer-events: none;
+        -webkit-user-drag: none;
+        transform-origin: 51.42% 44.7%;
+        will-change: transform, filter, opacity;
+      }
+      /* Tepi dinding foto melebur ke kegelapan latar di
+         keempat sisinya, tidak ada garis potong keras
+         persegi foto di halaman akhir; monitor di tengahnya
+         jauh dari zona lebur ini. Lapis orang tidak perlu
+         masker: siluetnya sudah berbentuk sendiri dan
+         hitamnya menyatu dengan ruangan gelap. Selama babak
+         1-2 bingkai ini disembunyikan JS: lubang layarnya
+         saat itu lebih besar dari layar HP/komputer, dinding
+         ruangannya di luar pandangan, jadi menyembunyikannya
+         tidak mengubah tampilan babak 1-2 sama sekali. */
+      .creation-frame {
+        z-index: 2;
+        visibility: hidden;
+        -webkit-mask-image:
+          linear-gradient(180deg, transparent 0%, #000 12%, #000 92%, transparent 100%),
+          linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+        -webkit-mask-composite: source-in;
+        mask-image:
+          linear-gradient(180deg, transparent 0%, #000 12%, #000 92%, transparent 100%),
+          linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+        mask-composite: intersect;
+      }
+      /* Orang mulai tak terlihat karena kamera masih di depan
+         dia, dekat layar; ia terungkap di tempatnya sendiri
+         selagi kamera mundur, tanpa bergeser seinci pun dari
+         posisi duduknya di komposisi foto. */
+      .creation-person {
+        z-index: 3;
+        opacity: 0;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         /* Logo diam, tapi video hujan di cover tetap jalan dan
            transisi scroll tetap mengikuti tangan pengunjung sendiri:
@@ -493,7 +605,20 @@
   <body>
     <div class="scroll-space" aria-hidden="true"></div>
 
-    <main class="stage" aria-label="Logo di tengah hujan di kaca">
+    <main class="stage" aria-label="Hujan di kaca, perkenalan Usaid, lalu kamera mundur mengungkap siluet yang duduk menatap monitor berisi halaman perkenalan itu">
+      <!-- Babak 3, paling bawah: kegelapan ruangan di
+           sekeliling foto. Selama babak 1-2 ia tertutup
+           halaman hujan yang sepenuh layar; ia baru terlihat
+           di tepi-tepi adegan selagi kamera mundur. -->
+      <div class="creation-backdrop" aria-hidden="true"></div>
+
+      <!-- Seluruh halaman babak 1-2 dalam satu lapis: hujan,
+           embun, usapan jari, teks amazing, introduction, dan
+           logo. Di babak 3 lapis inilah yang terlihat lewat
+           lubang layar monitor dan menyusut sejajar dengan
+           lubangnya, jadi yang tampil di layar komputer itu
+           persis halaman HI, I'M USAID ini. -->
+      <div class="world">
       
       <video
         class="rain"
@@ -552,6 +677,24 @@
           </svg>
         </div>
       </div>
+      </div>
+
+      <!-- Bingkai dari foto pemilik yang bagian layarnya sudah
+           dibuat transparan, dipasang di atas halaman
+           introduction: halaman HI, I'M USAID terlihat lewat
+           lubang layar monitor yang sungguhan. Kamera mundur
+           mengecilkan bingkai ini bersama siluet orangnya
+           sebagai satu adegan, halaman di belakang lubang
+           menyusut sejajar persis dengan lubangnya. -->
+      <img class="creation-frame" src="komputer-transparan.webp" alt="" aria-hidden="true" decoding="async" />
+
+      <!-- Lapis orang dari foto yang sama, di atas bingkai dan
+           isi layar: dia memang sudah duduk di depan monitor
+           dari tadi. Ia tidak naik dari bawah; kamera yang
+           mundur mengungkapnya di posisi duduknya, sampai
+           komposisi akhir persis foto asli dan halaman ini
+           hanya berisi adegan itu, tanpa teks lain. -->
+      <img class="creation-person" src="orang.webp" alt="" aria-hidden="true" decoding="async" />
     </main>
 
     <script>
@@ -561,6 +704,9 @@
         var video = document.querySelector('.rain');
         var lines = Array.prototype.slice.call(document.querySelectorAll('.sentence .line'));
         var introLines = Array.prototype.slice.call(document.querySelectorAll('.intro .line'));
+        var world = document.querySelector('.world');
+        var creationFrame = document.querySelector('.creation-frame');
+        var creationPerson = document.querySelector('.creation-person');
 
         var started = false;
         /* Hujan jalan terus di semua babak: tidak pernah melambat,
@@ -858,8 +1004,24 @@
            diterjemahkan ke titik yang benar di kanvas dan
            tetes jernihnya tetap sejajar dengan bayangan buram
            di belakangnya sepanjang transisi. */
-        function wipeSetState(bg, dissolve) {
+        function wipeSetState(bg, dissolve, enabled) {
           wipeScale = 1.04 + bg * 0.04 + dissolve * 0.06;
+          if (enabled === false) {
+            /* Babak 3: kamera mulai mundur dan halaman ini
+               menjadi isi layar monitor, usapan berhenti dan
+               jalurnya dibersihkan supaya tidak ada bekas usapan
+               membeku di dalam layar. Scroll balik ke
+               introduction menghidupkannya lagi. */
+            if (wipeEnabled) {
+              wipeCtx.setTransform(1, 0, 0, 1, 0, 0);
+              wipeCtx.clearRect(0, 0, wipeCanvas.width, wipeCanvas.height);
+              maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+              maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+            }
+            wipeEnabled = false;
+            wipeActive = false;
+            return;
+          }
           if (!wipeEnabled) {
             wipeEnabled = true;
             wipeResize();
@@ -904,12 +1066,12 @@
              menyusut/muncul di tengah scroll, supaya progress
              transisi tidak melompat mengikuti toolbar. Satuan u
              adalah 1svh dalam piksel, diambil dari tinggi ruang
-             scroll (440svh), jadi semua ambang babak bisa ditulis
+             scroll (640svh), jadi semua ambang babak bisa ditulis
              dalam satuan layar kecil yang stabil. */
           var viewH = stage.clientHeight || window.innerHeight;
           var viewW = stage.clientWidth || window.innerWidth;
-          var spaceH = scrollSpace.clientHeight || viewH * 4.4;
-          var u = spaceH / 440;
+          var spaceH = scrollSpace.clientHeight || viewH * 6.4;
+          var u = spaceH / 640;
           /* Babak 1 dikunci persis seperti sebelumnya: dulu ruang
              scrollnya 280svh, jadi perjalanan maksimumnya
              280u - viewH, dan transisinya selesai di 88% dari itu,
@@ -920,9 +1082,10 @@
           var p = oldMax > 0 ? clamp01(window.scrollY / (oldMax * 0.88)) : 0;
           /* Jarak scroll sesudah titik akhir lama babak 1, dalam
              satuan svh. Negatif selama babak 1, nol tepat saat
-             babak 2 mulai, dan sekitar 160 di ujung bawah halaman
-             (perjalanan menumpuk blur, baris-baris introduction
-             menjernih berurutan, lalu menahan keadaan akhir). */
+             babak 2 mulai, dan sekitar 360 di ujung bawah halaman
+             (blur menumpuk, baris-baris introduction menjernih
+             berurutan, kamera mundur ke adegan monitor, lalu
+             menahan keadaan akhir). */
           var b2 = (window.scrollY - oldMax) / u;
 
           /* Hujan tidak ikut scroll: kecepatannya tetap penuh di
@@ -998,9 +1161,18 @@
           stage.style.setProperty('--blur2', blur2.toFixed(4));
           stage.style.setProperty('--ghost', ghost.toFixed(4));
 
-          /* Usapan jari/kursor hidup di kedua babak; skala
-             kanvasnya mengikuti blur yang sedang berjalan. */
-          wipeSetState(bgP, dissolve);
+          /* Babak 3 mulai 150svh sesudah akhir babak 1: teks
+             introduction yang sudah utuh terbaca ditahan dulu
+             sebentar, baru kamera mulai mundur. Teksnya tidak
+             pergi ke mana-mana; halaman introduction inilah
+             yang menjadi isi layar monitornya. */
+          var b3 = b2 - 150;
+
+          /* Usapan jari/kursor hidup di babak hujan; skala
+             kanvasnya mengikuti blur yang sedang berjalan.
+             Begitu kamera mulai mundur ia berhenti, supaya isi
+             layar monitor bersih. */
+          wipeSetState(bgP, dissolve, b3 < 8);
 
           for (var j = 0; j < introLines.length; j++) {
             var lt = smoother(clamp01((b2 - (36 + j * 14)) / 26));
@@ -1009,6 +1181,179 @@
             introLine.style.filter = lt >= 1 ? 'none' : 'blur(' + ((1 - lt) * 14).toFixed(2) + 'px)';
             introLine.style.transform = lt >= 1 ? 'none' : 'translateY(' + ((1 - lt) * 20).toFixed(1) + 'px)';
           }
+
+          /* --- Babak 3: kamera mundur, introduction adalah
+             isi layar komputernya ---
+             Satu parameter kamera r (0..1) sepanjang 162svh
+             scroll sesudah jeda tahan 8svh. Tiga lapis digerakkan
+             dari geometri yang sama supaya tidak pernah lepas:
+             halaman introduction .world (di bawah, terlihat
+             lewat lubang layar dan menyusut sejajar persis
+             dengan lubangnya), bingkai foto komputer berlubang
+             layar transparan (di atasnya), dan siluet orang
+             (paling atas, posisi duduknya tetap di komposisi
+             foto, hanya terungkap dari blur fokus selagi kamera
+             menjauh melewatinya; dia tidak naik dari bawah dan
+             tidak membesar sendiri, seluruh adegan mengecil
+             sebagai satu komposisi karena kamera yang mundur).
+             Akhirnya satu halaman penuh hanya adegan siluet
+             menatap monitor yang layarnya menampilkan halaman
+             HI, I'M USAID, tanpa teks lain. Scroll balik
+             membalik semuanya persis karena tiap nilai murni
+             fungsi posisi scroll. */
+          var camR = clamp01((b3 - 8) / 162);
+          var camT = smoother(camR);
+
+          /* Persegi akhir adegan foto: di tengah halaman,
+             memenuhi halaman itu sendirian. Di HP lebarnya
+             melebihi layar (yang terpotong hanya dinding gelap
+             dan tepi bahu di sisi foto; monitor dan kepala
+             siluetnya utuh) supaya adegannya besar dan teks
+             introduction di layar monitor tetap terbaca; di
+             layar lebar tingginya yang membatasi. Pusatnya di
+             49svh, sedikit di atas tengah area terlihat,
+             senada blok teks babak sebelumnya. */
+          var sceneW = Math.min(viewW * (viewW <= 640 ? 1.3 : 0.96), 124 * u);
+          var sceneH = sceneW * 1264 / 1696;
+          var sceneLeft = (viewW - sceneW) / 2;
+          var sceneTop = 49 * u - sceneH / 2;
+
+          /* Lubang layar transparan di dalam foto bingkai,
+             diukur dari piksel transparannya sendiri: kiri
+             25,59%, atas 24,84%, kanan 77,24%, bawah 64,56%
+             dari foto 1696x1264, jadi lebarnya 51,65% dan
+             tingginya 39,72% adegan, tengahnya di 51,42% /
+             44,7%. Halaman introduction di belakang lubang ini
+             dipetakan ke persegi yang sama persis, jadi isi
+             layarnya tidak pernah lepas dari bingkainya. */
+          var screenW = 0.5165 * sceneW;
+          var screenH = 0.3972 * sceneH;
+          var screenCx = sceneLeft + 0.5142 * sceneW;
+          var screenCy = sceneTop + 0.447 * sceneH;
+
+          /* Skala akhir halaman introduction di dalam layar:
+             blok teksnya pas selebar layar monitor, tepi-tepi
+             halaman di luar blok itu terpotong bingkai, jadi
+             judul dan baris-barisnya tetap terbaca di dalam
+             layar (sebagian tertutup kepala siluet di depannya,
+             seperti orang yang benar-benar menatap layar itu),
+             bukan mengecil jadi halaman utuh yang tak terbaca.
+             introCy adalah titik tengah blok itu di halaman
+             penuh: 40svh di HP, tengah panggung di layar lebar,
+             persis posisi .intro; lebar bloknya min(88vw, 760px)
+             persis lebar .intro. */
+          var introCy = viewW <= 640 ? 40 * u : viewH / 2;
+          var introBlockW = Math.min(viewW * 0.88, 760);
+          var worldScaleEnd = screenW / introBlockW;
+          /* Skala menyusut logaritmis mengikuti kurva halus,
+             jadi dolly mundurnya terasa rata dari awal sampai
+             akhir, bukan melesat di satu ujung. */
+          var worldScale = Math.exp(Math.log(worldScaleEnd) * camT);
+          /* Zoom adegan foto terhadap ukuran akhirnya yang
+             terkunci ke halaman: worldScale / worldScaleEnd,
+             jadi lebar lubang layar saat ini persis selebar
+             blok teks introduction saat ini; isi layar tidak
+             pernah lepas dari bingkainya. Di akhir zoom 1,
+             komposisi persis foto asli.
+             Hanya di awal perjalanan bingkainya berangkat
+             lebih dekat lagi dari kunci itu: zoom awalnya
+             dibuat cukup besar sampai lubang layarnya menelan
+             seluruh layar HP/komputer, jadi babak 2 berakhir
+             persis seperti sebelumnya tanpa dinding ruangan
+             yang tiba-tiba menutupi tepi halaman. Selisih
+             zoom ekstra itu dilepas halus sepanjang 35% pertama
+             perjalanan (kurva smoother, turunannya nol di kedua
+             ujungnya, jadi sambungannya ke zoom terkunci tidak
+             terasa), bingkai monitor masuk dari tepi-tepi layar
+             seperti kamera yang benar-benar mundur keluar dari
+             layar itu, dan sesudahnya bingkai, lubang, halaman
+             di belakangnya, dan siluet orang terkunci sebagai
+             satu adegan sampai akhir. Selagi zoom ekstra masih
+             ada, lubangnya lebih lebar dari blok teksnya dan
+             halaman hujan di belakangnya mengisi lubang itu
+             penuh, jadi tidak ada celah atau pergeseran yang
+             terlihat; teksnya tidak pernah terpotong bingkai
+             sebelum kunci tercapai. */
+          var sceneZoom = worldScale / worldScaleEnd;
+          var frameZoomStart = Math.max(viewW / screenW, viewH / screenH) * 1.02;
+          var frameExtra = Math.log(frameZoomStart * worldScaleEnd);
+          var frameZoom = sceneZoom * Math.exp(frameExtra * (1 - smoother(clamp01(camR / 0.35))));
+
+          /* Tengah layar monitor saat ini bergerak dari tengah
+             blok introduction di halaman penuh ke tengah layar
+             monitor di komposisi akhir. */
+          var cx = viewW / 2 + (screenCx - viewW / 2) * camT;
+          var cy = introCy + (screenCy - introCy) * camT;
+
+          /* Halaman introduction dipetakan dari titik putar
+             pojok kiri atasnya: tengah blok teksnya selalu di
+             (cx, cy), lebar bloknya selalu pas selebar layar
+             monitor saat ini. Di camT 0 ini identitas persis,
+             halaman penuh seperti babak 2, tidak bergeser
+             sedikit pun. */
+          var worldTx = cx - worldScale * viewW / 2;
+          var worldTy = cy - worldScale * introCy;
+          world.style.transform =
+            'translate(' + worldTx.toFixed(1) + 'px,' + worldTy.toFixed(1) + 'px) scale(' + worldScale.toFixed(4) + ')';
+
+          /* Jendela terlihatnya halaman adalah lubang layar
+             itu sendiri: halaman dipotong persis ke persegi
+             lubang transparan bingkai saat ini, dilebihkan
+             sedikit ke bawah bezel monitornya (0,7% adegan ke
+             tiap sisi, masih di bawah bezel yang tebalnya
+             sekitar 1,4-1,6%) supaya tidak ada celah rambut
+             atau garis potong yang terlihat di tepi lubang;
+             tepi potongannya sendiri tertutup bingkai di
+             atasnya. Di awal perjalanan lubangnya lebih besar
+             dari layar, jadi potongannya tidak memotong apa
+             pun dan halaman tetap sepenuh layar seperti babak
+             2; sesudah itu jendelanya ikut menyusut bersama
+             lubangnya sampai akhir. Potongannya dihitung balik
+             ke koordinat halaman sendiri. */
+          if (camR <= 0) {
+            world.style.clipPath = 'none';
+          } else {
+            var winW = (screenW + 0.014 * sceneW) * frameZoom;
+            var winH = (screenH + 0.014 * sceneH) * frameZoom;
+            var clipL = Math.max(0, (cx - winW / 2 - worldTx) / worldScale);
+            var clipR = Math.max(0, viewW - (cx + winW / 2 - worldTx) / worldScale);
+            var clipT = Math.max(0, (cy - winH / 2 - worldTy) / worldScale);
+            var clipB = Math.max(0, viewH - (cy + winH / 2 - worldTy) / worldScale);
+            world.style.clipPath =
+              'inset(' + clipT.toFixed(1) + 'px ' + clipR.toFixed(1) + 'px ' +
+              clipB.toFixed(1) + 'px ' + clipL.toFixed(1) + 'px)';
+          }
+
+          /* Bingkai transparan dan orang: persegi akhir yang
+             sama, titik putar di tengah lubang layar monitor,
+             digeser supaya tengah lubang itu selalu di (cx, cy)
+             selagi zoom-nya lepas ke 1. Keduanya bergerak
+             sebagai satu komposisi dengan zoom bingkai yang
+             sama, jadi siluetnya tidak pernah lepas dari
+             monitornya; orangnya tidak punya gerakan sendiri
+             sama sekali, ia hanya terungkap dari blur fokus
+             (20%..60% perjalanan) karena kamera mundur
+             melewatinya, seakan dia memang sudah duduk di sana
+             dari tadi. Bingkainya baru ditampilkan begitu
+             kamera mulai mundur; sebelumnya lubangnya menelan
+             seluruh layar dan dindingnya di luar pandangan,
+             jadi babak 1-2 tidak berubah sedikit pun. */
+          var sceneDx = cx - screenCx;
+          var sceneDy = cy - screenCy;
+          var sceneTransform =
+            'translate(' + sceneDx.toFixed(1) + 'px,' + sceneDy.toFixed(1) + 'px) scale(' + frameZoom.toFixed(4) + ')';
+          creationFrame.style.visibility = camR > 0 ? 'visible' : 'hidden';
+          [creationFrame, creationPerson].forEach(function (layer) {
+            layer.style.left = sceneLeft.toFixed(1) + 'px';
+            layer.style.top = sceneTop.toFixed(1) + 'px';
+            layer.style.width = sceneW.toFixed(1) + 'px';
+            layer.style.height = sceneH.toFixed(1) + 'px';
+            layer.style.transform = sceneTransform;
+          });
+          var personT = smoother(clamp01((camR - 0.2) / 0.4));
+          creationPerson.style.opacity = personT.toFixed(3);
+          var personBlur = (1 - personT) * 16;
+          creationPerson.style.filter = personBlur <= 0.05 ? 'none' : 'blur(' + personBlur.toFixed(2) + 'px)';
         }
 
         /* Render diminta lewat frame, tapi dengan cadangan timer:
